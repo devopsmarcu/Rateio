@@ -1,0 +1,38 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - generic [ref=f1e807]:
+      - button "Voltar" [ref=f1e808] [cursor=pointer]
+      - generic [ref=f1e811]: Importar fatura
+    - navigation "Etapas da importação" [ref=f1e812]:
+      - generic [ref=f1e813]: Origem
+      - generic [ref=f1e818]: Importar
+      - generic [ref=f1e823]: Revisar
+      - generic [ref=f1e828]:
+        - generic [ref=f1e829]: "4"
+        - generic [ref=f1e830]: Confirmar
+    - generic [ref=f1e835]:
+      - generic [ref=f1e836]: Texto copiado
+      - generic [ref=f1e837]: Processamento local neste aparelho
+    - generic [ref=f1e838]:
+      - generic [ref=f1e839]: SAN
+      - generic [ref=f1e840]:
+        - heading "Santander" [level=1] [ref=f1e841]
+        - paragraph [ref=f1e842]: Novembro de 2026 · vencimento 15 de nov.
+      - strong [ref=f1e843]: R$ 300,00
+    - generic [ref=f1e844]:
+      - heading "Confira antes de salvar" [level=2] [ref=f1e845]
+      - generic [ref=f1e846]:
+        - generic [ref=f1e847]: Lançamentos
+        - strong [ref=f1e848]: "2"
+      - generic [ref=f1e849]:
+        - generic [ref=f1e850]: Soma dos lançamentos
+        - strong [ref=f1e851]: R$ 300,00
+      - generic [ref=f1e852]:
+        - generic [ref=f1e853]: Conferência
+        - strong [ref=f1e854]: Valores conferem
+    - generic [ref=f1e856]:
+      - checkbox "Aplicar rateios automáticos Reaproveita divisões de parcelas e despesas recorrentes já cadastradas." [checked] [ref=f1e857]
+      - generic [ref=f1e858]: Aplicar rateios automáticosReaproveita divisões de parcelas e despesas recorrentes já cadastradas.
+    - paragraph [ref=f1e859]: Salvamento local neste aparelho.
+    - button "Salvar fatura" [ref=f1e863] [cursor=pointer]
+  - status: Fatura salva com sucesso

@@ -1,0 +1,17 @@
+- generic [active] [ref=f3e1]:
+  - main [ref=f3e2]:
+    - generic [ref=f3e578]:
+      - button "Voltar" [ref=f3e579] [cursor=pointer]
+      - generic [ref=f3e582]: Importar fatura
+    - generic [ref=f3e589]:
+      - generic [ref=f3e590]: Nu
+      - generic [ref=f3e591]: Nubank
+      - generic [ref=f3e592]: Novembro de 2026
+      - generic [ref=f3e593]: R$ 120,00
+      - paragraph [ref=f3e594]: 1 lançamentos · venc. 22 de nov.
+      - generic [ref=f3e595]: Valores conferidos
+    - generic [ref=f3e599]:
+      - checkbox "Aplicar rateios automáticos Reaproveita divisões de parcelas e despesas recorrentes do mês anterior" [checked] [ref=f3e600]
+      - generic [ref=f3e601]: Aplicar rateios automáticos Reaproveita divisões de parcelas e despesas recorrentes do mês anterior
+    - button "Salvar fatura" [ref=f3e603] [cursor=pointer]
+  - status

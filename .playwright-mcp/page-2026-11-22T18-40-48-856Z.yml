@@ -1,0 +1,70 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - generic [ref=f1e38]:
+      - button "Voltar" [ref=f1e39] [cursor=pointer]
+      - generic [ref=f1e42]: Importar fatura
+    - navigation "Etapas da importação" [ref=f1e43]:
+      - generic [ref=f1e44]: Origem
+      - generic [ref=f1e49]: Importar
+      - generic [ref=f1e54]:
+        - generic [ref=f1e55]: "3"
+        - generic [ref=f1e56]: Revisar
+      - generic [ref=f1e57]:
+        - generic [ref=f1e58]: "4"
+        - generic [ref=f1e59]: Confirmar
+    - generic [ref=f1e64]:
+      - generic [ref=f1e65]: Texto copiado
+      - generic [ref=f1e66]: Processamento local neste aparelho
+    - generic [ref=f1e67]:
+      - generic [ref=f1e68]:
+        - generic [ref=f1e69]: Nu
+        - generic [ref=f1e70]:
+          - heading "Nubank" [level=1] [ref=f1e71]
+          - paragraph [ref=f1e72]: Novembro de 2026
+        - strong [ref=f1e73]: R$ 300,00
+      - generic [ref=f1e74]:
+        - generic [ref=f1e75]: 2 lançamentos
+        - generic [ref=f1e76]: Vencimento 15 de nov.
+        - generic [ref=f1e77]: Soma R$ 300,00
+    - status [ref=f1e78]:
+      - generic [ref=f1e82]:
+        - strong [ref=f1e83]: Valores conferem
+        - generic [ref=f1e84]: Total e lançamentos têm o mesmo valor.
+    - paragraph [ref=f1e85]: Nenhuma fatura duplicada encontrada nesta competência.
+    - generic [ref=f1e89]:
+      - heading "Informações reconhecidas" [level=2] [ref=f1e90]
+      - generic [ref=f1e91]:
+        - generic [ref=f1e92]: Banco
+        - combobox "Banco" [ref=f1e93]: Nubank
+      - generic [ref=f1e94]:
+        - generic [ref=f1e95]: Competência
+        - textbox "Competência" [ref=f1e96]: 2026-11
+      - generic [ref=f1e97]:
+        - generic [ref=f1e98]: Vencimento
+        - textbox "Vencimento" [ref=f1e99]: 2026-11-15
+      - generic [ref=f1e100]:
+        - generic [ref=f1e101]: Total da fatura
+        - textbox "Total da fatura Valor reconhecido no documento" [ref=f1e102]: "300.00"
+        - generic [ref=f1e103]: Valor reconhecido no documento
+    - generic [ref=f1e104]:
+      - generic [ref=f1e105]:
+        - generic [ref=f1e106]:
+          - heading "Lançamentos" [level=2] [ref=f1e107]
+          - paragraph [ref=f1e108]: 2 itens · toque para corrigir
+        - strong [ref=f1e109]: R$ 300,00
+      - generic [ref=f1e110]:
+        - button "Mercado R$ 100,00 01 de nov." [ref=f1e111] [cursor=pointer]:
+          - generic [ref=f1e112]:
+            - generic [ref=f1e113]:
+              - generic [ref=f1e114]: Mercado
+              - generic [ref=f1e115]: R$ 100,00
+            - generic [ref=f1e116]: 01 de nov.
+        - button "Farmácia R$ 200,00 02 de nov." [ref=f1e120] [cursor=pointer]:
+          - generic [ref=f1e121]:
+            - generic [ref=f1e122]:
+              - generic [ref=f1e123]: Farmácia
+              - generic [ref=f1e124]: R$ 200,00
+            - generic [ref=f1e125]: 02 de nov.
+    - paragraph [ref=f1e129]: Seus dados permanecem neste aparelho.
+    - button "Continuar para confirmar" [ref=f1e133] [cursor=pointer]
+  - status

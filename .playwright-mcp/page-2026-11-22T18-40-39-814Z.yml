@@ -1,0 +1,29 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - generic [ref=f1e3]:
+      - button "Voltar" [ref=f1e4] [cursor=pointer]
+      - generic [ref=f1e7]: Importar fatura
+    - navigation "Etapas da importação" [ref=f1e8]:
+      - generic [ref=f1e9]: Origem
+      - generic [ref=f1e14]:
+        - generic [ref=f1e15]: "2"
+        - generic [ref=f1e16]: Importar
+      - generic [ref=f1e17]:
+        - generic [ref=f1e18]: "3"
+        - generic [ref=f1e19]: Revisar
+      - generic [ref=f1e20]:
+        - generic [ref=f1e21]: "4"
+        - generic [ref=f1e22]: Confirmar
+    - generic [ref=f1e27]:
+      - generic [ref=f1e28]: Texto copiado
+      - generic [ref=f1e29]: Processamento local neste aparelho
+    - generic [ref=f1e30]:
+      - heading "Cole o texto ou HTML da fatura" [level=2] [ref=f1e31]
+      - paragraph [ref=f1e32]: PDF copiado como texto também pode ser analisado.
+      - generic [ref=f1e33]:
+        - generic [ref=f1e34]: Conteúdo da fatura
+        - textbox "Conteúdo da fatura" [ref=f1e35]:
+          - /placeholder: Cole aqui o conteúdo da fatura
+      - button "Analisar texto" [ref=f1e36] [cursor=pointer]
+      - paragraph [ref=f1e37]: O conteúdo permanece neste aparelho.
+  - status

@@ -1,0 +1,9 @@
+- generic [active] [ref=f3e1]:
+  - main [ref=f3e2]:
+    - generic [ref=f3e415]:
+      - button "Voltar" [ref=f3e416] [cursor=pointer]
+      - generic [ref=f3e419]: Importar fatura
+    - generic [ref=f3e426]:
+      - heading "Indisponível no momento" [level=2] [ref=f3e431]
+      - paragraph [ref=f3e432]: Esta integração ainda não está configurada. Entre em contato com o responsável pelo aplicativo.
+  - status

@@ -1,0 +1,10 @@
+- generic [active] [ref=f5e1]:
+  - main [ref=f5e2]: Carregando…
+  - navigation "Navegação principal" [ref=f5e3]:
+    - button "Início" [ref=f5e4] [cursor=pointer]
+    - button "Faturas" [ref=f5e8] [cursor=pointer]
+    - button "Parcelas" [ref=f5e12] [cursor=pointer]
+    - button "Pessoas" [ref=f5e17] [cursor=pointer]
+    - button "Cobrar" [ref=f5e24] [cursor=pointer]
+    - button "Ajustes" [ref=f5e28] [cursor=pointer]
+  - status

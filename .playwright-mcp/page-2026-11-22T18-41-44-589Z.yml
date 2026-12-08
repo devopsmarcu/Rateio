@@ -1,0 +1,63 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - generic [ref=f1e277]:
+      - generic [ref=f1e278]: Faturas
+      - button "Importar" [ref=f1e279] [cursor=pointer]
+    - generic [ref=f1e283]:
+      - generic "Alterar mês" [ref=f1e284] [cursor=pointer]:
+        - generic [ref=f1e285]: Novembro de 2026
+        - combobox "Mês de referência" [ref=f1e288]:
+          - option "Novembro de 2026" [selected]
+      - generic [ref=f1e289]: Total R$ 300,00
+    - searchbox "Buscar por banco, valor, competência, vencimento ou status" [ref=f1e291]
+    - group "Filtrar faturas por status" [ref=f1e292]:
+      - button "Todas 1" [pressed] [ref=f1e293] [cursor=pointer]:
+        - generic [ref=f1e294]: Todas
+        - generic [ref=f1e295]: "1"
+      - button "Pendentes 1" [ref=f1e296] [cursor=pointer]:
+        - generic [ref=f1e297]: Pendentes
+        - generic [ref=f1e298]: "1"
+      - button "Pagas 0" [ref=f1e299] [cursor=pointer]:
+        - generic [ref=f1e300]: Pagas
+        - generic [ref=f1e301]: "0"
+      - button "Divergentes 0" [ref=f1e302] [cursor=pointer]:
+        - generic [ref=f1e303]: Divergentes
+        - generic [ref=f1e304]: "0"
+    - generic [ref=f1e305]:
+      - generic [ref=f1e306]:
+        - generic [ref=f1e307]: Filtrar por banco
+        - combobox "Filtrar por banco" [ref=f1e308]:
+          - option "Todos os bancos" [selected]
+          - option "Nubank"
+      - generic [ref=f1e309]:
+        - generic [ref=f1e310]: Ordenar faturas
+        - combobox "Ordenar faturas" [ref=f1e311]:
+          - option "Vencimento ↑" [selected]
+          - option "Maior valor"
+          - option "Instituição"
+    - generic [ref=f1e312]:
+      - generic [ref=f1e313]: 1 resultado
+      - generic [ref=f1e314]: 1 exige atenção
+    - region "Exigem atenção · 1" [ref=f1e316]:
+      - heading "Exigem atenção · 1" [level=2] [ref=f1e317]
+      - article [ref=f1e323]:
+        - button "Detalhes de Nubank, Nov. de 2026, R$ 300,00" [ref=f1e324] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f1e325]: Nu
+          - generic [ref=f1e326]:
+            - generic [ref=f1e327]: Nubank
+            - generic [ref=f1e328]: Nov. de 2026
+          - generic [ref=f1e329]: R$ 300,00
+          - generic [ref=f1e330]: Venceu há 7 dias · 15 de nov.
+          - generic [ref=f1e331]: Fatura pendente
+        - generic [ref=f1e337]:
+          - generic [ref=f1e338]: Participantes
+          - generic [ref=f1e339]: Rateio pendente em 2 lançamentos
+        - button "Abrir lançamentos para ratear a fatura Nubank" [ref=f1e340] [cursor=pointer]: Ratear
+  - navigation "Navegação principal" [ref=f1e344]:
+    - button "Início" [ref=f1e345] [cursor=pointer]
+    - button "Faturas" [ref=f1e349] [cursor=pointer]
+    - button "Parcelas" [ref=f1e353] [cursor=pointer]
+    - button "Pessoas" [ref=f1e358] [cursor=pointer]
+    - button "Cobrar" [ref=f1e365] [cursor=pointer]
+    - button "Ajustes" [ref=f1e369] [cursor=pointer]
+  - status: Fatura salva com sucesso

@@ -1,0 +1,12 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]: Carregando…
+  - navigation "Navegação principal" [ref=e3]:
+    - text: RATEIO FATURAS
+    - button "Início" [ref=e4] [cursor=pointer]
+    - button "Faturas" [ref=e8] [cursor=pointer]
+    - button "Parcelas" [ref=e12] [cursor=pointer]
+    - button "Pessoas" [ref=e17] [cursor=pointer]
+    - button "Cobrar" [ref=e24] [cursor=pointer]
+    - button "Ajustes" [ref=e28] [cursor=pointer]
+    - text: ● Dados salvos localmente
+  - status

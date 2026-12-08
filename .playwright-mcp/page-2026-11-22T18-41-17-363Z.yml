@@ -1,0 +1,38 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - generic [ref=f1e134]:
+      - button "Voltar" [ref=f1e135] [cursor=pointer]
+      - generic [ref=f1e138]: Importar fatura
+    - navigation "Etapas da importação" [ref=f1e139]:
+      - generic [ref=f1e140]: Origem
+      - generic [ref=f1e145]: Importar
+      - generic [ref=f1e150]: Revisar
+      - generic [ref=f1e155]:
+        - generic [ref=f1e156]: "4"
+        - generic [ref=f1e157]: Confirmar
+    - generic [ref=f1e162]:
+      - generic [ref=f1e163]: Texto copiado
+      - generic [ref=f1e164]: Processamento local neste aparelho
+    - generic [ref=f1e165]:
+      - generic [ref=f1e166]: Nu
+      - generic [ref=f1e167]:
+        - heading "Nubank" [level=1] [ref=f1e168]
+        - paragraph [ref=f1e169]: Novembro de 2026 · vencimento 15 de nov.
+      - strong [ref=f1e170]: R$ 300,00
+    - generic [ref=f1e171]:
+      - heading "Confira antes de salvar" [level=2] [ref=f1e172]
+      - generic [ref=f1e173]:
+        - generic [ref=f1e174]: Lançamentos
+        - strong [ref=f1e175]: "2"
+      - generic [ref=f1e176]:
+        - generic [ref=f1e177]: Soma dos lançamentos
+        - strong [ref=f1e178]: R$ 300,00
+      - generic [ref=f1e179]:
+        - generic [ref=f1e180]: Conferência
+        - strong [ref=f1e181]: Valores conferem
+    - generic [ref=f1e183]:
+      - checkbox "Aplicar rateios automáticos Reaproveita divisões de parcelas e despesas recorrentes já cadastradas." [checked] [ref=f1e184]
+      - generic [ref=f1e185]: Aplicar rateios automáticosReaproveita divisões de parcelas e despesas recorrentes já cadastradas.
+    - paragraph [ref=f1e186]: Salvamento local neste aparelho.
+    - button "Salvar fatura" [ref=f1e190] [cursor=pointer]
+  - status

@@ -1,0 +1,9 @@
+- generic [active] [ref=f3e1]:
+  - main [ref=f3e2]:
+    - generic [ref=f3e480]:
+      - button "Voltar" [ref=f3e481] [cursor=pointer]
+      - generic [ref=f3e484]: Importar fatura
+    - paragraph [ref=f3e491]: Cole o texto ou o código HTML da fatura.
+    - textbox "Cole o conteúdo aqui..." [ref=f3e493]
+    - button "Analisar texto" [ref=f3e495] [cursor=pointer]
+  - status

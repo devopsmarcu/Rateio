@@ -1,0 +1,46 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - generic [ref=f1e191]:
+      - button "Faturas" [ref=f1e192] [cursor=pointer]
+      - generic [ref=f1e195]: Nubank
+      - button "Mais ações" [ref=f1e196] [cursor=pointer]
+    - generic [ref=f1e201]:
+      - generic [ref=f1e202]:
+        - generic [ref=f1e203]: Nu
+        - generic [ref=f1e204]: Nubank
+        - generic [ref=f1e205]: · Novembro de 2026
+      - generic [ref=f1e206]: R$ 300,00
+      - generic [ref=f1e207]: "Vencimento: 15 de nov."
+      - generic [ref=f1e208]:
+        - generic [ref=f1e209]: Conferida
+        - generic [ref=f1e211]: Vencida
+      - generic [ref=f1e213]: Itens conferem com o total da fatura
+    - generic [ref=f1e216]:
+      - generic [ref=f1e217] [cursor=pointer]:
+        - generic [ref=f1e218]: Lançamentos
+        - generic [ref=f1e219]: "2"
+      - generic [ref=f1e223] [cursor=pointer]: Rateio entre pessoas
+      - generic [ref=f1e228] [cursor=pointer]: Resumo por pessoa
+      - generic [ref=f1e233] [cursor=pointer]:
+        - generic [ref=f1e234]: Status do pagamento
+        - generic [ref=f1e235]: Vencida
+      - generic [ref=f1e239] [cursor=pointer]: Editar dados da fatura
+      - generic [ref=f1e244] [cursor=pointer]: Excluir fatura
+    - paragraph [ref=f1e249]: Lançamentos · 2
+    - generic [ref=f1e250]:
+      - button "Farmácia R$ 200,00 02 de nov. Sem rateio" [ref=f1e251] [cursor=pointer]:
+        - generic [ref=f1e252]:
+          - generic [ref=f1e253]:
+            - generic [ref=f1e254]: Farmácia
+            - generic [ref=f1e255]: R$ 200,00
+          - generic [ref=f1e256]: 02 de nov.
+          - generic [ref=f1e258]: Sem rateio
+      - button "Mercado R$ 100,00 01 de nov. Sem rateio" [ref=f1e263] [cursor=pointer]:
+        - generic [ref=f1e264]:
+          - generic [ref=f1e265]:
+            - generic [ref=f1e266]: Mercado
+            - generic [ref=f1e267]: R$ 100,00
+          - generic [ref=f1e268]: 01 de nov.
+          - generic [ref=f1e270]: Sem rateio
+    - button "Marcar fatura como paga" [ref=f1e276] [cursor=pointer]
+  - status: Fatura salva com sucesso

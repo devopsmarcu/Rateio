@@ -1,0 +1,30 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - generic [ref=f1e158]:
+      - button "Voltar" [ref=f1e159] [cursor=pointer]
+      - generic [ref=f1e162]: Importar fatura
+    - navigation "Etapas da importação" [ref=f1e163]:
+      - generic [ref=f1e164]: Origem
+      - generic [ref=f1e169]:
+        - generic [ref=f1e170]: "2"
+        - generic [ref=f1e171]: Importar
+      - generic [ref=f1e172]:
+        - generic [ref=f1e173]: "3"
+        - generic [ref=f1e174]: Revisar
+      - generic [ref=f1e175]:
+        - generic [ref=f1e176]: "4"
+        - generic [ref=f1e177]: Confirmar
+    - generic [ref=f1e182]:
+      - generic [ref=f1e183]: Texto copiado
+      - generic [ref=f1e184]: Processamento local neste aparelho
+    - generic [ref=f1e185]:
+      - heading "Cole o texto ou HTML da fatura" [level=2] [ref=f1e186]
+      - paragraph [ref=f1e187]: PDF copiado como texto também pode ser analisado.
+      - generic [ref=f1e188]:
+        - generic [ref=f1e189]: Conteúdo da fatura
+        - textbox "Conteúdo da fatura" [ref=f1e190]:
+          - /placeholder: Cole aqui o conteúdo da fatura
+          - text: Nubank Vencimento 15/11/2026 Total da fatura R$ 300,00 01/11 Mercado R$ 100,00 02/11 Farmácia R$ 200,00
+      - button "Analisar texto" [ref=f1e191] [cursor=pointer]
+      - paragraph [ref=f1e192]: O conteúdo permanece neste aparelho.
+  - status

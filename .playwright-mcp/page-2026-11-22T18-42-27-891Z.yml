@@ -1,0 +1,75 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - generic [ref=f1e606]:
+      - button "Voltar" [ref=f1e607] [cursor=pointer]
+      - generic [ref=f1e610]: Importar fatura
+    - navigation "Etapas da importação" [ref=f1e611]:
+      - generic [ref=f1e612]: Origem
+      - generic [ref=f1e617]: Importar
+      - generic [ref=f1e622]:
+        - generic [ref=f1e623]: "3"
+        - generic [ref=f1e624]: Revisar
+      - generic [ref=f1e625]:
+        - generic [ref=f1e626]: "4"
+        - generic [ref=f1e627]: Confirmar
+    - generic [ref=f1e632]:
+      - generic [ref=f1e633]: Texto copiado
+      - generic [ref=f1e634]: Processamento local neste aparelho
+    - generic [ref=f1e635]:
+      - generic [ref=f1e636]:
+        - generic [ref=f1e637]: SAN
+        - generic [ref=f1e638]:
+          - heading "Santander" [level=1] [ref=f1e639]
+          - paragraph [ref=f1e640]: Novembro de 2026
+        - strong [ref=f1e641]: R$ 300,00
+      - generic [ref=f1e642]:
+        - generic [ref=f1e643]: 2 lançamentos
+        - generic [ref=f1e644]: Vencimento 15 de nov.
+        - generic [ref=f1e645]: Soma R$ 300,00
+    - status [ref=f1e646]:
+      - generic [ref=f1e650]:
+        - strong [ref=f1e651]: Valores conferem
+        - generic [ref=f1e652]: Total e lançamentos têm o mesmo valor.
+    - alert [ref=f1e653]:
+      - generic [ref=f1e658]:
+        - strong [ref=f1e659]: Possível fatura duplicada
+        - paragraph [ref=f1e660]: Já existe uma fatura Nubank para Novembro de 2026 no valor de R$ 300,00. Confira antes de continuar.
+        - button "Importar mesmo assim" [ref=f1e661] [cursor=pointer]
+    - generic [ref=f1e662]:
+      - heading "Informações reconhecidas" [level=2] [ref=f1e663]
+      - generic [ref=f1e664]:
+        - generic [ref=f1e665]: Banco
+        - combobox "Banco" [ref=f1e666]: Santander
+      - generic [ref=f1e667]:
+        - generic [ref=f1e668]: Competência
+        - textbox "Competência" [ref=f1e669]: 2026-11
+      - generic [ref=f1e670]:
+        - generic [ref=f1e671]: Vencimento
+        - textbox "Vencimento" [ref=f1e672]: 2026-11-15
+      - generic [ref=f1e673]:
+        - generic [ref=f1e674]: Total da fatura
+        - textbox "Total da fatura Valor reconhecido no documento" [ref=f1e675]: "300.00"
+        - generic [ref=f1e676]: Valor reconhecido no documento
+    - generic [ref=f1e677]:
+      - generic [ref=f1e678]:
+        - generic [ref=f1e679]:
+          - heading "Lançamentos" [level=2] [ref=f1e680]
+          - paragraph [ref=f1e681]: 2 itens · toque para corrigir
+        - strong [ref=f1e682]: R$ 300,00
+      - generic [ref=f1e683]:
+        - button "Mercado R$ 100,00 01 de nov." [ref=f1e684] [cursor=pointer]:
+          - generic [ref=f1e685]:
+            - generic [ref=f1e686]:
+              - generic [ref=f1e687]: Mercado
+              - generic [ref=f1e688]: R$ 100,00
+            - generic [ref=f1e689]: 01 de nov.
+        - button "Farmácia R$ 200,00 02 de nov." [ref=f1e693] [cursor=pointer]:
+          - generic [ref=f1e694]:
+            - generic [ref=f1e695]:
+              - generic [ref=f1e696]: Farmácia
+              - generic [ref=f1e697]: R$ 200,00
+            - generic [ref=f1e698]: 02 de nov.
+    - paragraph [ref=f1e702]: Seus dados permanecem neste aparelho.
+    - generic [ref=f1e705]:
+      - button "Continuar para confirmar" [disabled]
+  - status: Fatura salva com sucesso

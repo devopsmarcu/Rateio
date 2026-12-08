@@ -1,0 +1,16 @@
+- generic [active] [ref=f3e1]:
+  - main [ref=f3e2]:
+    - generic [ref=f3e549]:
+      - button "Voltar" [ref=f3e550] [cursor=pointer]
+      - generic [ref=f3e553]: Importar fatura
+    - generic [ref=f3e560]:
+      - heading "Lançamentos da fatura" [level=2] [ref=f3e561]
+      - paragraph [ref=f3e562]: 1 lançamentos · R$ 120,00
+    - button "MERCADO R$ 120,00 01 de nov." [ref=f3e564] [cursor=pointer]:
+      - generic [ref=f3e568]:
+        - generic [ref=f3e569]:
+          - generic [ref=f3e570]: MERCADO
+          - generic [ref=f3e571]: R$ 120,00
+        - generic [ref=f3e572]: 01 de nov.
+    - button "Continuar" [ref=f3e577] [cursor=pointer]
+  - status

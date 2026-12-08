@@ -1,0 +1,77 @@
+- generic [ref=f3e1]:
+  - main [ref=f3e2]:
+    - generic [ref=f3e4]:
+      - generic [ref=f3e5]: Preferências
+      - heading "Ajustes" [level=1] [ref=f3e6]
+    - paragraph [ref=f3e7]: Identificação
+    - generic [ref=f3e9]:
+      - generic [ref=f3e10]:
+        - generic [ref=f3e11]: Seu Nome
+        - textbox "Seu Nome Salvar" [ref=f3e12]:
+          - /placeholder: Seu nome
+          - text: Usuario
+      - button "Salvar" [ref=f3e13] [cursor=pointer]
+    - paragraph [ref=f3e14]: Configuração Pix
+    - generic [ref=f3e15]:
+      - generic [ref=f3e16]:
+        - generic [ref=f3e17]:
+          - generic [ref=f3e18]: Nome no Pix
+          - textbox "Nome no Pix Salvar" [ref=f3e19]:
+            - /placeholder: Nome do recebedor (máx. 25 chars)
+        - button "Salvar" [ref=f3e20] [cursor=pointer]
+      - generic [ref=f3e21]:
+        - generic [ref=f3e22]:
+          - generic [ref=f3e23]: Cidade
+          - textbox "Cidade Salvar" [ref=f3e24]:
+            - /placeholder: Cidade (máx. 15 chars)
+        - button "Salvar" [ref=f3e25] [cursor=pointer]
+    - paragraph [ref=f3e26]: Usados para gerar o código Pix "copia e cola" (BR Code EMV) nas cobranças. O nome e a cidade devem conter apenas letras sem acento.
+    - paragraph [ref=f3e27]: Aparência
+    - generic [ref=f3e28]:
+      - button "Tema claro" [ref=f3e29] [cursor=pointer]
+      - button "Tema escuro" [ref=f3e32] [cursor=pointer]
+      - button "Seguir o sistema" [ref=f3e35] [cursor=pointer]
+    - paragraph [ref=f3e38]: Acompanha automaticamente a aparência configurada no seu iPhone.
+    - paragraph [ref=f3e39]: Importação de e-mails
+    - generic [ref=f3e40]:
+      - button "Gmail Não conectado" [ref=f3e41] [cursor=pointer]:
+        - generic [ref=f3e46]: Gmail
+        - generic [ref=f3e47]: Não conectado
+      - button "Outlook Não conectado" [ref=f3e51] [cursor=pointer]:
+        - generic [ref=f3e56]: Outlook
+        - generic [ref=f3e57]: Não conectado
+    - paragraph [ref=f3e61]: Dados e armazenamento
+    - generic [ref=f3e62]:
+      - button "Exportar backup (.sqlite3)" [ref=f3e63] [cursor=pointer]
+      - button "Restaurar backup (.sqlite3)" [active] [ref=f3e68] [cursor=pointer]
+      - generic [ref=f3e75]:
+        - generic [ref=f3e76]: Armazenamento local
+        - generic [ref=f3e77]: 3.5 MB usados de 10741 MB
+    - paragraph [ref=f3e80]: Os dados ficam salvos exclusivamente no armazenamento local deste iPhone (SQLite via OPFS). Não há sincronização na nuvem. Exporte backups regulares para prevenir perdas ao limpar dados do Safari.
+    - paragraph [ref=f3e81]: Privacidade
+    - generic [ref=f3e82]: Todas as faturas, lançamentos e rateios são analisados e processados localmente neste aparelho. Conexões externas ocorrem apenas ao buscar e-mails via Gmail ou Outlook mediante sua autorização explícita.
+    - paragraph [ref=f3e85]: Aplicativo
+    - generic [ref=f3e86]:
+      - generic [ref=f3e87]:
+        - generic [ref=f3e88]: Versão
+        - generic [ref=f3e89]: 1.2.0
+      - generic [ref=f3e90]:
+        - generic [ref=f3e91]: Estado da rede
+        - generic [ref=f3e92]: Online
+      - generic [ref=f3e93]: "Para instalar no iPhone: toque no botão Compartilhar do Safari e selecione Adicionar à Tela de Início. O aplicativo funciona offline para todas as rotinas locais."
+  - navigation "Navegação principal" [ref=f3e95]:
+    - text: RATEIO FATURAS
+    - button "Início" [ref=f3e96] [cursor=pointer]
+    - button "Faturas" [ref=f3e100] [cursor=pointer]
+    - button "Parcelas" [ref=f3e104] [cursor=pointer]
+    - button "Pessoas" [ref=f3e109] [cursor=pointer]
+    - button "Cobrar" [ref=f3e116] [cursor=pointer]
+    - button "Ajustes" [ref=f3e120] [cursor=pointer]
+    - text: ● Dados salvos localmente
+  - dialog [ref=f3e127]:
+    - heading "Restaurar backup" [level=2] [ref=f3e129]
+    - paragraph [ref=f3e130]: "⚠️ ATENÇÃO: Esta ação substituirá TODOS os dados atuais (faturas, lançamentos, pessoas, rateios) pelo conteúdo do arquivo de backup. Esta ação é IRREVERSÍVEL."
+    - generic [ref=f3e131]:
+      - button "Confirmar restauração" [ref=f3e132] [cursor=pointer]
+      - button "Cancelar" [ref=f3e133] [cursor=pointer]
+  - status: Fatura salva com sucesso

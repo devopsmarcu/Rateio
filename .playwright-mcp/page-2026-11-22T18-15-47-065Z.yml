@@ -1,0 +1,25 @@
+- generic [active] [ref=f3e1]:
+  - main [ref=f3e2]:
+    - generic [ref=f3e368]:
+      - button "Voltar" [ref=f3e369] [cursor=pointer]
+      - generic [ref=f3e372]: Importar fatura
+    - paragraph [ref=f3e379]: Escolha como deseja importar sua fatura.
+    - generic [ref=f3e380]:
+      - button "Gmail Importe do seu e-mail do Gmail" [ref=f3e381] [cursor=pointer]:
+        - generic [ref=f3e386]:
+          - generic [ref=f3e387]: Gmail
+          - generic [ref=f3e388]: Importe do seu e-mail do Gmail
+      - button "Outlook Importe do seu e-mail do Outlook" [ref=f3e389] [cursor=pointer]:
+        - generic [ref=f3e394]:
+          - generic [ref=f3e395]: Outlook
+          - generic [ref=f3e396]: Importe do seu e-mail do Outlook
+      - button "Arquivo PDF ou HTML Selecione um arquivo do seu iPhone" [ref=f3e397] [cursor=pointer]:
+        - generic [ref=f3e402]:
+          - generic [ref=f3e403]: Arquivo PDF ou HTML
+          - generic [ref=f3e404]: Selecione um arquivo do seu iPhone
+      - button "Texto copiado Cole o texto da fatura aqui" [ref=f3e405] [cursor=pointer]:
+        - generic [ref=f3e411]:
+          - generic [ref=f3e412]: Texto copiado
+          - generic [ref=f3e413]: Cole o texto da fatura aqui
+    - paragraph [ref=f3e414]: O processamento é local neste aparelho. Nenhuma informação é enviada para servidores externos.
+  - status

@@ -1,0 +1,49 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - generic [ref=f1e374]:
+      - button "Voltar" [ref=f1e375] [cursor=pointer]
+      - generic [ref=f1e378]: Importar fatura
+    - navigation "Etapas da importação" [ref=f1e379]:
+      - generic [ref=f1e380]:
+        - generic [ref=f1e381]: "1"
+        - generic [ref=f1e382]: Origem
+      - generic [ref=f1e383]:
+        - generic [ref=f1e384]: "2"
+        - generic [ref=f1e385]: Importar
+      - generic [ref=f1e386]:
+        - generic [ref=f1e387]: "3"
+        - generic [ref=f1e388]: Revisar
+      - generic [ref=f1e389]:
+        - generic [ref=f1e390]: "4"
+        - generic [ref=f1e391]: Confirmar
+    - generic [ref=f1e392]:
+      - heading "Escolha a origem da fatura" [level=1] [ref=f1e393]
+      - paragraph [ref=f1e394]: Selecione de onde deseja importar.
+    - group "Origens disponíveis" [ref=f1e395]:
+      - button "Gmail Acesse suas mensagens com autorização Não conectado Conectar" [ref=f1e396] [cursor=pointer]:
+        - generic [ref=f1e401]:
+          - generic [ref=f1e402]: Gmail
+          - generic [ref=f1e403]: Acesse suas mensagens com autorização
+          - generic [ref=f1e404]: Não conectado
+        - generic [ref=f1e405]: Conectar
+      - button "Outlook Acesse suas mensagens com autorização Não conectado Conectar" [ref=f1e408] [cursor=pointer]:
+        - generic [ref=f1e413]:
+          - generic [ref=f1e414]: Outlook
+          - generic [ref=f1e415]: Acesse suas mensagens com autorização
+          - generic [ref=f1e416]: Não conectado
+        - generic [ref=f1e417]: Conectar
+      - button "Arquivo PDF, HTML ou TXT · até 15 MB Selecionar arquivo" [ref=f1e420] [cursor=pointer]:
+        - generic [ref=f1e425]:
+          - generic [ref=f1e426]: Arquivo
+          - generic [ref=f1e427]: PDF, HTML ou TXT · até 15 MB
+        - generic [ref=f1e428]: Selecionar arquivo
+      - button "Texto copiado Cole o conteúdo da fatura Colar texto" [ref=f1e431] [cursor=pointer]:
+        - generic [ref=f1e437]:
+          - generic [ref=f1e438]: Texto copiado
+          - generic [ref=f1e439]: Cole o conteúdo da fatura
+        - generic [ref=f1e440]: Colar texto
+    - generic [ref=f1e447]:
+      - strong [ref=f1e448]: Processamento local
+      - paragraph [ref=f1e449]: Arquivos e textos são analisados neste aparelho. E-mails só são acessados após sua autorização.
+      - text: Você revisará tudo antes de salvar.
+  - status: Fatura salva com sucesso
