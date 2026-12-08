@@ -317,6 +317,18 @@ await test('searchOutlook usa nextPage sem montar nova query', async () => {
   assertEqual(capturedUrl, 'https://graph.microsoft.com/v1.0/me/messages?$skip=24');
 });
 
+await test('searchOutlook rejeita nextLink externo antes de obter token', async () => {
+  resetStorage();
+  const svc = new OAuthService();
+  let tokenRequested = false;
+  svc._getMsToken = async () => { tokenRequested = true; return 'ms_tok'; };
+  let err = null;
+  try { await svc.searchOutlook('fatura', 12, 'https://attacker.example/v1.0/me/messages'); }
+  catch (e) { err = e; }
+  assert(err instanceof OAuthError, 'Deve rejeitar com erro de OAuth amigável');
+  assert(!tokenRequested, 'Não deve solicitar token para nextLink externo');
+});
+
 await test('searchOutlook sem conta lanca erro amigavel', async () => {
   resetStorage();
   const svc = new OAuthService();

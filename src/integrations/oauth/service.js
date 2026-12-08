@@ -494,8 +494,6 @@ export class OAuthService {
   }
 
   async searchOutlook(query, top = 12, nextLink = '') {
-    const token = await this._getMsToken();
-
     let url = nextLink;
     if (!url) {
       const u = new URL(OAUTH_CONFIG.microsoft.messagesEndpoint);
@@ -503,7 +501,26 @@ export class OAuthService {
       u.searchParams.set('$select', 'id,subject,from,bodyPreview,body,hasAttachments,receivedDateTime');
       u.searchParams.set('$search', `"${query || OAUTH_CONFIG.microsoft.defaultQuery}"`);
       url = u.toString();
+    } else {
+      let parsed;
+      try { parsed = new URL(url); } catch {
+        throw new OAuthError('O link da próxima página do Outlook é inválido. Faça uma nova busca.', 'INVALID_NEXT_LINK');
+      }
+      const endpoint = new URL(OAUTH_CONFIG.microsoft.messagesEndpoint);
+      if (parsed.protocol !== 'https:' || parsed.hostname !== 'graph.microsoft.com' ||
+          parsed.port || parsed.username || parsed.password || parsed.pathname !== endpoint.pathname) {
+        throw new OAuthError('O Outlook retornou um link de página não confiável. Faça uma nova busca.', 'INVALID_NEXT_LINK');
+      }
+      url = parsed.toString();
     }
+
+    // Valida o destino antes de obter o token, para nunca enviar bearer a uma origem externa.
+    const target = new URL(url);
+    if (target.protocol !== 'https:' || target.hostname !== 'graph.microsoft.com' || target.port ||
+        target.username || target.password || target.pathname !== new URL(OAUTH_CONFIG.microsoft.messagesEndpoint).pathname) {
+      throw new OAuthError('O destino da busca do Outlook não é confiável. Faça uma nova busca.', 'INVALID_NEXT_LINK');
+    }
+    const token = await this._getMsToken();
 
     const res = await this._fetchWithRetry(url, { headers: { Authorization: `Bearer ${token}` } });
     if (!res.ok) throw this._httpError(res, 'microsoft');
