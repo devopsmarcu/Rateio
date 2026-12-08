@@ -36,7 +36,7 @@ function askPwd(why) {
   });
 }
 
-async function pdfText(buf) {
+async function pdfText(buf, onProgress = null) {
   const m = await import(new URL('../../../lib/pdf.min.mjs', import.meta.url).href);
   m.GlobalWorkerOptions.workerSrc = new URL('../../../lib/pdf.worker.min.mjs', import.meta.url).href;
   const task = m.getDocument({ data: buf });
@@ -44,24 +44,28 @@ async function pdfText(buf) {
   task.onPassword = (cb, why) => {
     askPwd(why).then(p => cb(p), () => task.destroy());
   };
-  const d = await task.promise;
-  let o = '';
-  for (let i = 1; i <= d.numPages; i++) {
-    if (S.imp) S.imp.status = `Lendo página ${i} de ${d.numPages}`;
-    const c = await (await d.getPage(i)).getTextContent();
-    let y, l = '';
-    for (const it of c.items) {
-      if (y !== undefined && Math.abs(it.transform[5] - y) > 2) {
-        o += l.trim() + '\n';
-        l = '';
+  try {
+    const d = await task.promise;
+    let o = '';
+    for (let i = 1; i <= d.numPages; i++) {
+      if (S.imp) S.imp.status = `Lendo página ${i} de ${d.numPages}`;
+      if (onProgress) await onProgress(i, d.numPages);
+      const c = await (await d.getPage(i)).getTextContent();
+      let y, l = '';
+      for (const it of c.items) {
+        if (y !== undefined && Math.abs(it.transform[5] - y) > 2) {
+          o += l.trim() + '\n';
+          l = '';
+        }
+        l += it.str + ' ';
+        y = it.transform[5];
       }
-      l += it.str + ' ';
-      y = it.transform[5];
+      o += l.trim() + '\n';
     }
-    o += l.trim() + '\n';
+    return o;
+  } finally {
+    if (S.pdfTask === task) S.pdfTask = null;
   }
-  S.pdfTask = null;
-  return o;
 }
 
 const MS = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };

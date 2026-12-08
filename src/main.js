@@ -7,7 +7,7 @@ import { S } from './core/state.js';
 import { esc, f2, R, hojeISO } from './core/format.js';
 import { $, toast, closeSheet, openSheet, confirmUI, emsg } from './core/ui.js';
 import { initTheme, applyTheme } from './core/theme.js';
-import { initDb, call, q, tx } from './core/db.js';
+import { initDb, call, q, tx, importInvoice } from './core/db.js';
 import { inicio } from './features/inicio.js';
 import { faturas } from './features/faturas.js';
 import { parcelas, verGrupo } from './features/parcelas.js';
@@ -71,6 +71,107 @@ initDb();
 // ==========================================================================
 const V = { inicio, faturas, parcelas, pessoas, cobrancas, ajustes };
 
+const friendlyImportError = error => {
+  const message = String(error?.userMessage || error?.message || '');
+  if (/Formato não suportado|tipo do arquivo não corresponde|não parece ser um PDF válido|limite de 15 MB|Selecione um arquivo|cole o texto/i.test(message)) return message;
+  if (/senha|password/i.test(message)) return 'Não foi possível abrir o PDF. Confira a senha ou escolha outro arquivo.';
+  if (/Invalid PDF|PDFDocumentLoadingTask|Unexpected server response/i.test(message)) return 'O PDF está inválido ou não pôde ser lido. Tente outro arquivo ou cole o texto da fatura.';
+  if (/network|fetch|offline/i.test(message)) return 'Não foi possível acessar a origem agora. Verifique a conexão e tente novamente.';
+  return error?.userMessage || 'Não foi possível processar a importação. Tente novamente ou escolha outra origem.';
+};
+
+async function importBusy(imp, status) {
+  if (!imp || imp.busy || imp.saving) return false;
+  imp._session ||= crypto.randomUUID();
+  imp.busy = true;
+  imp.error = null;
+  imp.status = status;
+  imp.progress = null;
+  await go();
+  return S.imp === imp;
+}
+
+async function endImportBusy(imp) {
+  const current = S.imp;
+  if (!current || (current !== imp && current._session !== imp._session)) return;
+  current.busy = false;
+  current.status = '';
+  current.progress = null;
+  await go();
+}
+
+async function showImportPreview(imp, content) {
+  await show(content);
+  let current = S.imp;
+  if (!current || (current !== imp && current._session !== imp._session) || !current.p?.banco || !current.p?.mes) return;
+  await refreshImportDuplicate(current);
+}
+
+async function refreshImportDuplicate(imp) {
+  if (!imp?.p?.banco?.trim() || !imp.p.mes) {
+    if (imp) {
+      imp.duplicate = null;
+      if (imp.p) imp.p.duplicate = null;
+      imp.allowDuplicate = false;
+    }
+    return null;
+  }
+  const duplicate = (await q(`SELECT f.id, f.valor_total, f.data_vencimento, f.mes_referencia, b.nome AS banco
+    FROM faturas f JOIN bancos b ON b.id = f.banco_id
+    WHERE b.nome = ? AND f.mes_referencia = ? ORDER BY f.id DESC LIMIT 1`,
+  [imp.p.banco.trim(), imp.p.mes])).rows[0] || null;
+  if (S.imp !== imp) return null;
+  const previousId = imp.duplicate?.id;
+  imp.duplicate = duplicate;
+  imp.p.duplicate = duplicate;
+  if (duplicate?.id !== previousId) imp.allowDuplicate = false;
+  return duplicate;
+}
+
+async function dispatchAction(action, data, element) {
+  try {
+    const result = A[action]?.(data, element);
+    if (result && typeof result.then === 'function') await result;
+  } catch (error) {
+    if (S.imp && /^(gbusca|mbusca|loadmore|gpick|frombody|att|parse|impretry|savefat)$/.test(action)) {
+      S.imp.busy = false;
+      S.imp.saving = false;
+      S.imp.status = '';
+      S.imp.progress = null;
+      S.imp.error = friendlyImportError(error);
+      await go();
+    } else {
+      toast(emsg(error));
+    }
+  }
+}
+
+const MAX_IMPORT_BYTES = 15 * 1024 * 1024;
+const importFileKind = (name, mime = '') => {
+  const ext = String(name || '').split('.').pop().toLowerCase();
+  const type = String(mime || '').toLowerCase().split(';')[0].trim();
+  if (!['pdf', 'html', 'htm', 'txt'].includes(ext)) {
+    throw Error('Formato não suportado. Escolha um arquivo PDF, HTML, HTM ou TXT.');
+  }
+  if (type && type !== 'application/octet-stream') {
+    const valid = ext === 'pdf' ? type === 'application/pdf'
+      : ['html', 'htm'].includes(ext) ? ['text/html', 'application/xhtml+xml', 'text/plain'].includes(type)
+        : type.startsWith('text/');
+    if (!valid) throw Error('O tipo do arquivo não corresponde à extensão. Escolha PDF, HTML ou TXT válido.');
+  }
+  return ext === 'pdf' ? 'pdf' : 'text';
+};
+
+function validateImportFile(file, bytes) {
+  if (!file) throw Error('Selecione um arquivo para continuar.');
+  if (file.size > MAX_IMPORT_BYTES) throw Error('O arquivo ultrapassa o limite de 15 MB. Escolha um arquivo menor.');
+  const kind = importFileKind(file.name, file.type);
+  if (kind === 'pdf' && bytes && new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') {
+    throw Error('Este arquivo não parece ser um PDF válido. Confira o arquivo ou tente HTML/TXT.');
+  }
+  return kind;
+}
+
 export async function go(t) {
   if (t) {
     S.tab = t;
@@ -87,7 +188,7 @@ export async function go(t) {
   try {
     $('#app').innerHTML = S.imp ? importarView() : await V[S.tab]();
   } catch (e) {
-    $('#app').innerHTML = `<div class="empty"><h2>Erro</h2><p>${esc(e.message)}</p></div>`;
+    $('#app').innerHTML = `<div class="empty"><h2>Não foi possível abrir esta tela</h2><p>${esc(emsg(e))}</p><button type="button" class="btn secondary" data-a="retryview">Tentar novamente</button></div>`;
   }
   if (S.bootErr) {
     toast(S.bootErr);
@@ -173,18 +274,14 @@ const A = {
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   },
   importar: () => {
-    S.imp = { step: 1 };
+    S.imp = { step: 1, busy: false, saving: false, allowDuplicate: false };
     S.fat = null;
     go();
   },
   impback: () => {
-    syncPreviewFields();
+    if (S.imp?.busy || S.imp?.saving) return;
+    if (S.imp?.step >= 3) syncPreviewFields();
     if (!S.imp || S.imp.step <= 1) {
-      if (S.imp?.origin && S.imp.step === 1) {
-        S.imp.origin = null;
-        go();
-        return;
-      }
       S.imp = null;
       go();
       return;
@@ -192,32 +289,59 @@ const A = {
     if (S.imp.step === 2) {
       S.pdfTask?.destroy?.();
       S.imp.step = 1;
+      S.imp.origin = null;
       S.imp.error = null;
+      S.imp.retry = null;
       go();
       return;
     }
     S.imp.step = Math.max(1, S.imp.step - 1);
-    if (S.imp.step === 2) S.imp.step = 1;
+    if (S.imp.step < 2) S.imp.step = 2;
+    S.imp.allowDuplicate = false;
     go();
   },
   impcancel: () => {
+    if (S.imp?.saving) return;
     S.pdfTask?.destroy?.();
-    S.imp = { step: 1 };
+    S.imp = { step: 1, busy: false, saving: false, allowDuplicate: false };
     go();
   },
   origem: d => {
+    if (d.k === 'gmail' || d.k === 'outlook') S.msgs = [];
     if (d.k === 'arquivo') {
-      $('#fl')?.click();
+      S.imp = { ...S.imp, step: 2, origin: 'arquivo', busy: false, retry: { type: 'file' } };
+      go().then(() => $('#fl')?.click());
       return;
     }
-    S.imp = { step: 1, origin: d.k, q: 'fatura' };
+    S.imp = { ...S.imp, step: 2, origin: d.k, q: 'fatura', busy: false, error: null, retry: null };
     go();
   },
-  impstep: d => {
+  impstep: async d => {
+    if (!S.imp || S.imp.busy || S.imp.saving) return;
     syncPreviewFields();
-    S.imp.step = +d.n;
+    const next = +d.n;
+    if (next < 2 || next > 4 || (next === 4 && !S.imp.p)) return;
+    if (next === 4) {
+      const imp = S.imp;
+      await refreshImportDuplicate(imp);
+      if (S.imp !== imp) return;
+      if (imp.duplicate && !imp.allowDuplicate) {
+        imp.step = 3;
+        imp.error = 'Já existe uma fatura deste banco e competência. Confira os dados antes de continuar.';
+        await go();
+        return;
+      }
+    }
+    S.imp.step = next;
+    await go();
+  },
+  allowduplicate: () => {
+    if (!S.imp?.duplicate || S.imp.busy || S.imp.saving) return;
+    S.imp.allowDuplicate = true;
+    S.imp.error = null;
     go();
   },
+  retryview: () => go(),
   mes: (d, el) => {
     S.mes = el.value;
     go();
@@ -492,47 +616,52 @@ const A = {
     }
   },
   gbusca: async () => {
-    if (!navigator.onLine) return toast('Você está offline. Conecte-se para acessar suas mensagens.');
+    const imp = S.imp;
+    if (!imp || !await importBusy(imp, 'Buscando mensagens no Gmail…')) return;
+    if (!navigator.onLine) {
+      imp.error = 'Você está offline. Conecte-se à internet para acessar suas mensagens.';
+      return endImportBusy(imp);
+    }
     const t = $('#gq')?.value.trim() || 'fatura';
     const q = /newer_than/.test(t) ? t : t + ' newer_than:90d';
-    if (S.imp) { S.imp.q = t; S.imp.qeff = q; }
+    imp.q = t;
+    imp.qeff = q;
     try {
       const result = await oauthService.searchGmail(q, 12);
       S.msgs = result.messages;
-      if (S.imp) S.imp.nextPage = result.nextPage || null;
-      const el = $('#gl');
-      if (el) el.innerHTML = gl() || '<div class="cell mut">Nenhuma mensagem encontrada.</div>';
-      const ga = $('#ga');
-      if (ga) ga.innerHTML = result.nextPage
-        ? '<div class="actions"><button type="button" class="btn secondary" data-a="loadmore">Carregar mais</button></div>'
-        : '';
+      imp.searched = true;
+      imp.nextPage = result.nextPage || null;
+      imp.error = null;
     } catch (e) {
-      toast(emsg(e));
-      go();
+      imp.error = emsg(e);
+    } finally {
+      await endImportBusy(imp);
     }
   },
   mbusca: async () => {
-    if (!navigator.onLine) return toast('Você está offline. Conecte-se para acessar suas mensagens.');
+    const imp = S.imp;
+    if (!imp || !await importBusy(imp, 'Buscando mensagens no Outlook…')) return;
+    if (!navigator.onLine) {
+      imp.error = 'Você está offline. Conecte-se à internet para acessar suas mensagens.';
+      return endImportBusy(imp);
+    }
     const t = $('#gq')?.value.trim() || 'fatura';
-    if (S.imp) S.imp.q = t;
+    imp.q = t;
     try {
       const result = await oauthService.searchOutlook(t, 12);
       S.msgs = result.messages;
-      if (S.imp) S.imp.nextPage = result.nextPage || null;
-      const el = $('#gl');
-      if (el) el.innerHTML = gl() || '<div class="cell mut">Nenhuma mensagem encontrada.</div>';
-      const ga = $('#ga');
-      if (ga) ga.innerHTML = result.nextPage
-        ? '<div class="actions"><button type="button" class="btn secondary" data-a="loadmore">Carregar mais</button></div>'
-        : '';
+      imp.searched = true;
+      imp.nextPage = result.nextPage || null;
+      imp.error = null;
     } catch (e) {
-      toast(emsg(e));
-      go();
+      imp.error = emsg(e);
+    } finally {
+      await endImportBusy(imp);
     }
   },
   loadmore: async () => {
     const imp = S.imp;
-    if (!imp?.nextPage) return;
+    if (!imp?.nextPage || !await importBusy(imp, 'Carregando mais mensagens…')) return;
     const page = imp.nextPage;
     try {
       const result = imp.origin === 'gmail'
@@ -540,14 +669,11 @@ const A = {
         : await oauthService.searchOutlook(imp.q || 'fatura', 12, page);
       S.msgs = [...S.msgs, ...result.messages];
       imp.nextPage = result.nextPage || null;
-      const el = $('#gl');
-      if (el) el.innerHTML = gl();
-      const ga = $('#ga');
-      if (ga) ga.innerHTML = imp.nextPage
-        ? '<div class="actions"><button type="button" class="btn secondary" data-a="loadmore">Carregar mais</button></div>'
-        : '';
+      imp.error = null;
     } catch (e) {
-      toast(emsg(e));
+      imp.error = emsg(e);
+    } finally {
+      await endImportBusy(imp);
     }
   },
   setchip: d => {
@@ -557,79 +683,172 @@ const A = {
     go();
   },
   gpick: async d => {
+    const imp = S.imp;
     const m = S.msgs[d.i];
-    let atts = [];
+    if (!m || !imp || !await importBusy(imp, 'Verificando opções da mensagem…')) return;
     try {
-      atts = await m.listAttachments();
-    } catch {
-      atts = [];
+      const atts = await m.listAttachments();
+      m._atts = atts.filter(a => {
+        try { importFileKind(a.name, a.mimeType); return !a.size || a.size <= MAX_IMPORT_BYTES; }
+        catch { return false; }
+      });
+      imp.busy = false;
+      imp.status = '';
+      await go();
+      openSheet(`
+        <h2>Opções da mensagem</h2>
+        <p class="footnote">${esc(m.subject)}</p>
+        ${m._atts.length ? `<div class="action-list">${m._atts.map((a, j) => `<button type="button" data-a="att" data-i="${d.i}" data-j="${j}">Anexo: ${esc(a.name)}${a.size ? ` · ${(a.size / 1048576).toFixed(1)} MB` : ''}</button>`).join('')}</div>` : '<p class="footnote">Não há anexos PDF, HTML ou TXT de até 15 MB nesta mensagem.</p>'}
+        <div class="action-list">
+          <button type="button" data-a="frombody" data-i="${d.i}">Usar texto do e-mail</button>
+          <button type="button" data-a="closesheet">Cancelar</button>
+        </div>`);
+    } catch (e) {
+      imp.busy = false;
+      imp.error = 'Não foi possível listar os anexos. Tente novamente ou use o texto do e-mail.';
+      await go();
     }
-    m._atts = atts;
-    openSheet(`
-      <h2>Opções da mensagem</h2>
-      <p class="footnote">${esc(m.subject)}</p>
-      <div class="action-list">
-        ${atts.map((a, j) => `<button type="button" data-a="att" data-i="${d.i}" data-j="${j}">Anexo: ${esc(a.name)}</button>`).join('')}
-        <button type="button" data-a="frombody" data-i="${d.i}">Usar texto do e-mail</button>
-        <button type="button" data-a="closesheet">Cancelar</button>
-      </div>`);
   },
   frombody: async d => {
     closeSheet();
+    const imp = S.imp;
     const m = S.msgs[d.i];
+    if (!imp || !m || imp.busy || imp.saving) return;
+    imp.retry = { type: 'frombody', i: +d.i };
+    if (!await importBusy(imp, 'Preparando a leitura do e-mail…')) return;
     if (oauthService.isImported(m.key)) {
       const ok = await confirmUI('Mensagem já importada', 'Esta mensagem já foi importada antes. Deseja importar novamente?', 'Importar', 0);
-      if (!ok) return;
+      if (!ok) { await endImportBusy(imp); return; }
+      imp.allowMessageDuplicate = true;
     }
-    S.imp = { ...S.imp, step: 2, msgKey: m.key, status: 'Lendo e-mail…' };
+    imp.msgKey = m.key;
+    imp.step = 2;
+    imp.status = 'Lendo o conteúdo do e-mail…';
     await go();
     try {
-      await show(m.body || m.snippet || '');
+      await showImportPreview(imp, m.body || m.snippet || '');
     } catch (e) {
-      S.imp = { step: 2, error: 'Não foi possível interpretar o e-mail. Tente novamente.' };
-      go();
+      if (S.imp && S.imp._session === imp._session) {
+        S.imp.step = 2;
+        S.imp.error = friendlyImportError(e);
+      }
+    } finally {
+      await endImportBusy(imp);
     }
   },
   att: async d => {
     closeSheet();
+    const imp = S.imp;
     const m = S.msgs[d.i];
     const a = (m._atts || [])[d.j];
-    if (!a) return toast('Anexo indisponível. Tente novamente.');
+    if (!imp || !a || imp.busy || imp.saving) return toast('Anexo indisponível. Tente novamente.');
+    imp.retry = { type: 'att', i: +d.i, j: +d.j };
+    try { importFileKind(a.name, a.mimeType); }
+    catch (e) { imp.error = e.message; await go(); return; }
+    if (a.size > MAX_IMPORT_BYTES) {
+      imp.error = 'O anexo ultrapassa o limite de 15 MB. Escolha outro anexo ou use o texto do e-mail.';
+      await go();
+      return;
+    }
+    if (!await importBusy(imp, 'Preparando o anexo…')) return;
     if (oauthService.isImported(m.key)) {
       const ok = await confirmUI('Mensagem já importada', 'Esta mensagem já foi importada antes. Deseja importar novamente?', 'Importar', 0);
-      if (!ok) return;
+      if (!ok) { await endImportBusy(imp); return; }
+      imp.allowMessageDuplicate = true;
     }
-    S.imp = { ...S.imp, step: 2, msgKey: m.key, status: 'Lendo anexo…' };
+    imp.msgKey = m.key;
+    imp.step = 2;
+    imp.status = 'Baixando o anexo autorizado…';
     await go();
     try {
       const b = await a.download();
-      await show(/\.pdf$/i.test(a.name) ? await pdfText(b) : utf(b));
+      if (b.byteLength > MAX_IMPORT_BYTES) throw Error('O anexo ultrapassa o limite de 15 MB.');
+      const kind = validateImportFile({ name: a.name, type: a.mimeType || '', size: b.byteLength }, b);
+      const content = kind === 'pdf' ? await pdfText(b, async (page, total) => {
+        if (S.imp !== imp) return;
+        imp.status = `Lendo página ${page} de ${total}…`;
+        imp.progress = { current: page, total };
+        await go();
+      }) : utf(b);
+      if (S.imp !== imp) return;
+      await showImportPreview(imp, content);
     } catch (e) {
-      S.imp = { step: 2, error: 'Não foi possível ler o anexo. Tente novamente.' };
-      go();
+      if (S.imp && S.imp._session === imp._session) {
+        S.imp.step = 2;
+        S.imp.error = friendlyImportError(e);
+      }
+    } finally {
+      await endImportBusy(imp);
     }
   },
   parse: async () => {
-    try {
-      const f = $('#fl')?.files?.[0];
-      const tx = $('#tx')?.value || '';
-      if (!f && !tx.trim()) return toast('Selecione um arquivo ou cole o texto');
-      S.imp = {
-        ...S.imp,
-        step: 2,
-        origin: S.imp?.origin || (f ? 'arquivo' : 'texto'),
-        status: f ? (/pdf/i.test(f.name) ? 'Lendo PDF…' : 'Lendo arquivo…') : 'Interpretando texto…'
-      };
+    const imp = S.imp;
+    if (!imp || imp.busy || imp.saving) return;
+    const f = $('#fl')?.files?.[0] || imp.sourceFile || null;
+    const rawText = $('#tx')?.value;
+    const tx = rawText !== undefined ? rawText : (imp.sourceText || '');
+    if (!f && !tx.trim()) {
+      imp.error = 'Selecione um arquivo ou cole o texto da fatura para continuar.';
       await go();
-      await show(f ? (/\.pdf$/i.test(f.name) ? await pdfText(new Uint8Array(await f.arrayBuffer())) : await f.text()) : tx);
+      return;
+    }
+    if (f) {
+      imp.origin = 'arquivo';
+      imp.sourceFile = f;
+      imp.retry = { type: 'file' };
+    } else {
+      imp.origin = imp.origin || 'texto';
+      imp.sourceText = tx;
+      imp.retry = { type: 'text' };
+    }
+    imp.step = 2;
+    imp.allowDuplicate = false;
+    if (!await importBusy(imp, f ? 'Validando o arquivo…' : 'Interpretando o texto…')) return;
+    try {
+      let content = tx;
+      if (f) {
+        const kind = validateImportFile(f);
+        imp.status = kind === 'pdf' ? 'Lendo o arquivo PDF…' : 'Lendo o arquivo…';
+        await go();
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        if (bytes.byteLength > MAX_IMPORT_BYTES) throw Error('O arquivo ultrapassa o limite de 15 MB. Escolha um arquivo menor.');
+        const validatedKind = validateImportFile(f, bytes);
+        content = validatedKind === 'pdf'
+          ? await pdfText(bytes, async (page, total) => {
+              if (S.imp !== imp) return;
+              imp.status = `Lendo página ${page} de ${total}…`;
+              imp.progress = { current: page, total };
+              await go();
+            })
+          : utf(bytes);
+      }
+      if (S.imp === imp) await showImportPreview(imp, content);
+    } catch (e) {
+      if (S.imp && S.imp._session === imp._session) {
+        S.imp.step = 2;
+        S.imp.error = friendlyImportError(e);
+      }
+    } finally {
       const fl = $('#fl');
       if (fl) fl.value = '';
-    } catch (e) {
-      S.imp = { step: 2, origin: S.imp?.origin, error: 'Falha ao ler: ' + e.message };
-      go();
+      await endImportBusy(imp);
     }
   },
+  impretry: async () => {
+    const imp = S.imp;
+    if (!imp || imp.busy || imp.saving) return;
+    const retry = imp.retry;
+    imp.error = null;
+    if (retry?.type === 'frombody') return A.frombody({ i: retry.i });
+    if (retry?.type === 'att') return A.att({ i: retry.i, j: retry.j });
+    if (retry?.type === 'file' && imp.sourceFile) return A.parse();
+    if (retry?.type === 'text' && imp.sourceText) return A.parse();
+    imp.step = 2;
+    await go();
+    toast('Selecione o arquivo ou cole o texto novamente para repetir a leitura.');
+  },
   edititem: d => {
+    syncPreviewFields();
     const i = S.imp.p.itens[+d.k];
     S.editK = +d.k;
     openSheet(`
@@ -676,77 +895,106 @@ const A = {
     go();
   },
   savefat: async () => {
+    const imp = S.imp;
+    if (!imp?.p || imp.busy || imp.saving) return;
     syncPreviewFields();
-    const p = S.imp.p, nome = p.banco.trim();
+    const p = imp.p, nome = p.banco.trim();
     if (!nome) return toast('Informe o banco');
     const tot = +p.total, venc = p.venc, mes = p.mes;
     if (!(tot >= 0) || !mes) return toast('Total ou mês inválidos');
-    // Inclui n_parcelas, parcela_atual, grupo_parcela_id, recorrente, _rateioSugerido
-    const its = p.itens.map(i => [
-      i.d, i.s.trim(), +i.v,
-      i.n_parcelas || null,
-      i.parcela_atual || null,
-      i.grupo_parcela_id || null,
-      i.recorrente ? 1 : 0,
-      i._rateioSugerido || null
-    ]).filter(i => i[1] && !isNaN(i[2]));
-
-    let b = (await q('SELECT id FROM bancos WHERE nome = ?', [nome])).rows[0]?.id;
-    if (!b) b = (await q('INSERT INTO bancos(nome) VALUES(?)', [nome])).id;
-
-    if ((await q('SELECT 1 FROM faturas WHERE banco_id = ? AND mes_referencia = ?', [b, mes])).rows.length) {
-      const ok = await confirmUI('Fatura já existente', 'Já existe fatura deste banco e mês cadastrada. Deseja importar mesmo assim?', 'Importar', 0);
-      closeSheet();
-      if (!ok) return;
+    if (imp.duplicate && !imp.allowDuplicate) {
+      imp.step = 3;
+      imp.error = 'Revise a fatura existente e autorize a importação duplicada antes de confirmar.';
+      return go();
     }
-
-    const fid = (await q('INSERT INTO faturas(banco_id, mes_referencia, valor_total, data_vencimento) VALUES(?, ?, ?, ?)', [b, mes, tot, venc || null])).id;
-    const rs = await tx(its.map(([d, s, v, np, pa, gpi, rec, rsug]) =>
-      ['INSERT INTO lancamentos(fatura_id, descricao, valor, data_transacao, n_parcelas, parcela_atual, grupo_parcela_id, recorrente) VALUES(?, ?, ?, ?, ?, ?, ?, ?)',
-       [fid, s, v, d || null, np, pa, gpi, rec]]
-    ));
-
-    let n = 0;
-    const st = [];
-    if (p.auto !== false) {
-      // Usa o casar result já calculado no preview (p.m) para evitar recalcular
-      const M = p.m;
-      M.forEach((m, i) => {
-        if (!m) return;
-        const lid = rs[i].id, T = Math.round(its[i][2] * 100);
-        const c = cents(T, m.sh.map(x => x.pct));
-        n++;
-        m.sh.forEach((x, j) => st.push([
-          'INSERT INTO rateio_lancamento(lancamento_id, pessoa_id, valor_fracao, porcentagem, pago) VALUES(?, ?, ?, ?, 0)',
-          [lid, x.pid, c[j] / 100, T ? +(c[j] / T * 100).toFixed(4) : 0]
-        ]));
-        if (m.sh.length === 1) st.push(['UPDATE lancamentos SET dono_id = ? WHERE id = ?', [m.sh[0].pid, lid]]);
-      });
-    }
-    // Aplica rateio sugerido para recorrentes adicionados manualmente
-    its.forEach((item, i) => {
-      if (item[7] && rs[i]) { // _rateioSugerido existe
-        const lid = rs[i].id;
-        const T = Math.round(item[2] * 100);
-        const c = cents(T, [item[7].porcentagem || (item[7].valor_fracao / item[2]) * 100]);
-        st.push([
-          'INSERT INTO rateio_lancamento(lancamento_id, pessoa_id, valor_fracao, porcentagem, pago) VALUES(?, ?, ?, ?, ?)',
-          [lid, item[7].pessoa_id, c[0] / 100, T ? +(c[0] / T * 100).toFixed(4) : 0, item[7].pago || 0]
-        ]);
-        n++;
+    // O lock é síncrono para impedir que dois toques iniciem gravações concorrentes.
+    imp.saving = true;
+    imp.status = 'Salvando fatura com segurança…';
+    imp.error = null;
+    await go();
+    try {
+      let rateios = 0;
+      const items = [];
+      for (let i = 0; i < p.itens.length; i++) {
+        const it = p.itens[i], description = it.s.trim(), value = +it.v;
+        if (!description || !Number.isFinite(value)) continue;
+        const row = {
+          date: it.d || null,
+          description,
+          value,
+          installments: it.n_parcelas || null,
+          installmentNumber: it.parcela_atual || null,
+          installmentGroup: it.grupo_parcela_id || null,
+          recurring: !!it.recorrente,
+          ownerId: null,
+          splits: []
+        };
+        const match = p.auto !== false ? p.m?.[i] : null;
+        if (match) {
+          const totalCents = Math.round(value * 100);
+          const amounts = cents(totalCents, match.sh.map(x => x.pct));
+          row.splits = match.sh.map((share, j) => ({
+            personId: share.pid,
+            amount: amounts[j] / 100,
+            percentage: totalCents ? +(amounts[j] / totalCents * 100).toFixed(4) : 0,
+            paid: false
+          }));
+          if (match.sh.length === 1) row.ownerId = match.sh[0].pid;
+          rateios++;
+        }
+        if (it._rateioSugerido) {
+          const suggested = it._rateioSugerido;
+          const totalCents = Math.round(value * 100);
+          const percentage = suggested.porcentagem || (suggested.valor_fracao / value) * 100;
+          const amount = cents(totalCents, [percentage])[0];
+          row.splits.push({
+            personId: suggested.pessoa_id,
+            amount: amount / 100,
+            percentage: totalCents ? +(amount / totalCents * 100).toFixed(4) : 0,
+            paid: !!suggested.pago
+          });
+          rateios++;
+        }
+        items.push(row);
       }
-    });
 
-    if (st.length) await tx(st);
-
-    // Registra a mensagem como importada (prevenção de duplicidade).
-    if (S.imp?.msgKey) oauthService.markImported(S.imp.msgKey);
-    S.imp = null;
-    S.fat = fid;
-    S.tab = 'faturas';
-    S.mes = mes;
-    toast(n ? `Fatura salva · ${n} rateios reaproveitados` : 'Fatura salva com sucesso');
-    go();
+      const result = await importInvoice({
+        bank: nome,
+        month: mes,
+        total: tot,
+        due: venc || null,
+        allowDuplicate: !!imp.allowDuplicate,
+        items
+      });
+      if (S.imp !== imp) return;
+      if (result?.duplicate) {
+        imp.saving = false;
+        imp.status = '';
+        imp.step = 3;
+        imp.duplicate = result.duplicate;
+        imp.p.duplicate = result.duplicate;
+        imp.allowDuplicate = false;
+        imp.error = 'Já existe uma fatura deste banco e competência. Confira os dados e autorize se deseja manter ambas.';
+        await go();
+        return;
+      }
+      if (imp.msgKey) oauthService.markImported(imp.msgKey);
+      S.imp = null;
+      S.fat = result.id;
+      S.tab = 'faturas';
+      S.mes = mes;
+      toast(rateios ? `Fatura salva · ${rateios} rateios reaproveitados` : 'Fatura salva com sucesso');
+      await go();
+    } catch (error) {
+      if (S.imp === imp) {
+        imp.saving = false;
+        imp.status = '';
+        imp.step = 4;
+        imp.error = friendlyImportError(error);
+        await go();
+      }
+      throw error;
+    }
   },
   ratear: async d => {
     const l = S.l = (await q('SELECT * FROM lancamentos WHERE id = ?', [d.id])).rows[0];
@@ -942,9 +1190,19 @@ const A = {
     };
     input.click();
   },
-  vergrupo: d => {
-    const grupo = JSON.parse(d.grupo);
-    openSheet(verGrupo(grupo));
+  vergrupo: async d => {
+    if (S._groupLoading) return;
+    S._groupLoading = true;
+    openSheet('<h2>Carregando parcelas…</h2><p class="footnote">Buscando os detalhes do grupo.</p>');
+    try {
+      const grupo = JSON.parse(d.grupo);
+      const result = await verGrupo(grupo);
+      openSheet(result);
+    } catch (error) {
+      openSheet(`<h2>Não foi possível abrir o grupo</h2><p class="footnote">${esc(emsg(error))}</p><button type="button" class="btn" data-a="closesheet">Fechar</button>`);
+    } finally {
+      S._groupLoading = false;
+    }
   },
   addrec: d => {
     const idx = +d.idx;
@@ -1002,14 +1260,14 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-a]');
   if (!a || a.tagName === 'SELECT') return;
   if (a.dataset.a === 'rpago') return;
-  A[a.dataset.a]?.(a.dataset, a);
+  dispatchAction(a.dataset.a, a.dataset, a);
 });
 
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'fl' && t.files?.[0]) A.parse();
-  if (t.dataset.a === 'rpago') A.rpago(t.dataset, t);
-  if (t.tagName === 'SELECT' && t.dataset.a) A[t.dataset.a](t.dataset, t);
+  if (t.id === 'fl' && t.files?.[0]) dispatchAction('parse');
+  if (t.dataset.a === 'rpago') dispatchAction('rpago', t.dataset, t);
+  if (t.tagName === 'SELECT' && t.dataset.a) dispatchAction(t.dataset.a, t.dataset, t);
   if (t.closest?.('.rat-row')) rateioRest();
 });
 
@@ -1034,7 +1292,7 @@ document.addEventListener('keydown', e => {
   const a = e.target.closest?.('[data-a][role=button]');
   if (a && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
-    A[a.dataset.a]?.(a.dataset, a);
+    dispatchAction(a.dataset.a, a.dataset, a);
   }
 });
 

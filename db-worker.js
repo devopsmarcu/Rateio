@@ -222,7 +222,57 @@ const run = (sql, bind = []) => {
   return { rows, id: db.selectValue('SELECT last_insert_rowid()') };
 };
 
-async function handleMessage({ id, type, sql, bind, stmts, buffer }) {
+function importInvoice(invoice) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    let bankId = run('SELECT id FROM bancos WHERE nome = ?', [invoice.bank]).rows[0]?.id;
+    if (!bankId) {
+      run('INSERT INTO bancos(nome) VALUES(?)', [invoice.bank]);
+      bankId = db.selectValue('SELECT last_insert_rowid()');
+    }
+
+    const duplicate = run(`
+      SELECT id, valor_total, data_vencimento
+      FROM faturas WHERE banco_id = ? AND mes_referencia = ?
+      ORDER BY id DESC LIMIT 1
+    `, [bankId, invoice.month]).rows[0];
+    if (duplicate && !invoice.allowDuplicate) {
+      db.exec('ROLLBACK');
+      return { duplicate };
+    }
+
+    run('INSERT INTO faturas(banco_id, mes_referencia, valor_total, data_vencimento) VALUES(?, ?, ?, ?)',
+      [bankId, invoice.month, invoice.total, invoice.due || null]);
+    const invoiceId = db.selectValue('SELECT last_insert_rowid()');
+
+    for (const item of invoice.items) {
+      run(`INSERT INTO lancamentos(fatura_id, descricao, valor, data_transacao,
+        n_parcelas, parcela_atual, grupo_parcela_id, recorrente, dono_id)
+        VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+        invoiceId, item.description, item.value, item.date || null,
+        item.installments || null, item.installmentNumber || null,
+        item.installmentGroup || null, item.recurring ? 1 : 0, item.ownerId || null
+      ]);
+      const transactionId = db.selectValue('SELECT last_insert_rowid()');
+      for (const split of item.splits || []) {
+        run(`INSERT INTO rateio_lancamento(lancamento_id, pessoa_id, valor_fracao, porcentagem, pago)
+          VALUES(?, ?, ?, ?, ?)`, [
+          transactionId, split.personId, split.amount, split.percentage, split.paid ? 1 : 0
+        ]);
+      }
+    }
+
+    db.exec('COMMIT');
+    return { id: invoiceId, duplicate: null };
+  } catch (error) {
+    try { db.exec('ROLLBACK'); } catch (rollbackError) {
+      error.message += `; também falhou ao desfazer a transação: ${rollbackError.message}`;
+    }
+    throw error;
+  }
+}
+
+async function handleMessage({ id, type, sql, bind, stmts, buffer, invoice }) {
   try {
     await ready;
     let result;
@@ -238,7 +288,8 @@ async function handleMessage({ id, type, sql, bind, stmts, buffer }) {
         }
         throw error;
       }
-    } else if (type === 'export') result = s3.capi.sqlite3_js_db_export(db);
+    } else if (type === 'importInvoice') result = importInvoice(invoice);
+    else if (type === 'export') result = s3.capi.sqlite3_js_db_export(db);
     else if (type === 'restore') result = await restoreDatabase(buffer);
     else throw Error(`Operação SQLite desconhecida: ${type}`);
     postMessage({ id, r: result });

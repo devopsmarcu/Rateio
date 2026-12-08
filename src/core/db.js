@@ -24,6 +24,7 @@ const call = (type, o = {}) => new Promise((res, rej) => {
 
 const q = (sql, bind = []) => call('exec', { sql, bind });
 const tx = stmts => call('tx', { stmts });
+const importInvoice = invoice => call('importInvoice', { invoice });
 
 async function meses() {
   return (await q('SELECT DISTINCT mes_referencia m FROM faturas ORDER BY m DESC')).rows.map(r => r.m);
@@ -41,4 +42,4 @@ async function faturaRows() {
   `)).rows;
 }
 
-export { initDb, call, q, tx, meses, faturaRows };
+export { initDb, call, q, tx, importInvoice, meses, faturaRows };

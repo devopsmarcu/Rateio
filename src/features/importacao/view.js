@@ -1,9 +1,9 @@
 // ==========================================================================
-// Rateio de Faturas — Telas de Importação de Fatura (Etapas 1 a 5)
+// Rateio de Faturas — Telas de Importação de Fatura (Etapas 1 a 4)
 // ==========================================================================
 import { S } from '../../core/state.js';
 import { esc, R, mesLabel, dataCurta, diverge, f2, parcInfo } from '../../core/format.js';
-import { $, overlay, top, backBtn, steps, ICO, empty } from '../../core/ui.js';
+import { $, overlay, top, backBtn, ICO, empty } from '../../core/ui.js';
 import { bancoMeta } from '../../core/banco.js';
 import { q } from '../../core/db.js';
 import { oauthService } from '../../integrations/oauth/service.js';
@@ -14,7 +14,7 @@ import { genUUID } from '../../core/pix.js';
 import { go } from '../../main.js';
 
 // ==========================================================================
-// Telas de Importação de Fatura (Etapas 1 a 5)
+// Telas de Importação de Fatura (Etapas 1 a 4)
 // ==========================================================================
 // Lista de mensagens normalizada pelo oauth-service (formato único p/ Gmail e Outlook).
 const gl = () => S.msgs.map((m, i) => {
@@ -37,6 +37,50 @@ const searchChips = (q) => `
   <div class="search-chips">
     ${SEARCH_CHIPS.map(c => `<button type="button" class="chip ${q === c ? 'active' : ''}" data-a="setchip" data-k="${esc(c)}">${esc(c)}</button>`).join('')}
   </div>`;
+
+const importSteps = (active) => {
+  const labels = ['Origem', 'Importar', 'Revisar', 'Confirmar'];
+  return `<nav class="import-steps" aria-label="Etapas da importação">${labels.map((label, i) => {
+    const n = i + 1;
+    const state = n < active ? 'complete' : n === active ? 'active' : 'pending';
+    return `<div class="import-step ${state}" ${n === active ? 'aria-current="step"' : ''}>
+      <span class="import-step-number">${n < active ? ICO.check : n}</span><span>${label}</span>
+    </div>`;
+  }).join('')}</nav>`;
+};
+
+const sourceBanner = (imp) => {
+  const names = { gmail: 'Gmail', outlook: 'Outlook', arquivo: 'Arquivo', texto: 'Texto copiado' };
+  const label = names[imp.origin] || 'Origem selecionada';
+  return `<div class="import-source-note"><span class="import-source-icon">${ICO.check}</span><span><b>${label}</b><small>Processamento local neste aparelho</small></span></div>`;
+};
+
+const busyPanel = (imp) => {
+  const pageProgress = imp.progress
+    && Number.isFinite(+imp.progress.current)
+    && Number.isFinite(+imp.progress.total)
+    && +imp.progress.total > 0;
+  const progress = pageProgress
+    ? `<progress max="${+imp.progress.total}" value="${+imp.progress.current}" aria-label="Leitura da fatura: página ${+imp.progress.current} de ${+imp.progress.total}"></progress>
+       <small>Página ${+imp.progress.current} de ${+imp.progress.total}</small>`
+    : '';
+  return `
+  <section class="import-progress" aria-live="polite" aria-busy="true">
+    <span class="import-spinner" aria-hidden="true"></span>
+    <div><strong>${esc(imp.status || 'Processando sua fatura…')}</strong>
+      <p>Os dados são analisados neste aparelho. Aguarde a validação.</p>
+      ${progress}
+    </div>
+  </section>`;
+};
+
+const errorPanel = (imp) => imp.error ? `
+  <div class="import-error" role="alert">
+    <span class="import-error-icon">${ICO.warn}</span>
+    <div class="grow"><strong>Não foi possível concluir</strong><p>${esc(imp.error)}</p>
+      <div class="import-error-actions"><button type="button" data-a="impretry">Tentar novamente</button><button type="button" data-a="impback">Voltar</button></div>
+    </div>
+  </div>` : '';
 
 // Banner de conta conectada
 const accountBanner = (provider, status) => {
@@ -67,332 +111,109 @@ function importarView() {
   const imp = S.imp ||= { step: 1 };
   const head = top('Importar fatura', backBtn('impback', 'Voltar'));
 
-  // Etapa 2: Erro durante leitura
-  if (imp.error && imp.step === 2) {
-    return head + steps(2) + `
-      <div class="empty">
-        <div class="ico error-icon">${ICO.warn}</div>
-        <h2>Falha na leitura</h2>
-        <p>${esc(imp.error)}</p>
-        <div class="actions recovery-actions">
-          <button type="button" class="btn primary" data-a="impback">Tentar de novo</button>
-        </div>
-      </div>`;
-  }
-
-  // Etapa 1: Escolha da Origem (Screen 3 Mockup)
-  if (imp.step === 1 && !imp.origin) {
-    const gStatus = oauthService.getStatus('google');
-    const mStatus = oauthService.getStatus('microsoft');
-    const statusBadgeG = gStatus.status === 'conectado' ? `<span class="pill ok badge-auto">Conectado</span>` :
-      gStatus.status === 'expirado' ? `<span class="pill warn badge-auto">Expirado</span>` : '';
-    const statusBadgeM = mStatus.status === 'conectado' ? `<span class="pill ok badge-auto">Conectado</span>` :
-      mStatus.status === 'expirado' ? `<span class="pill warn badge-auto">Expirado</span>` : '';
-    return head + steps(1) + `
-      <p class="footnote caption-gap">Escolha como deseja importar sua fatura.</p>
-      <div class="origin">
-        <button type="button" data-a="origem" data-k="gmail">
-          <span class="ico gmail">${ICO.mail}</span>
-          <span>
-            <b>Gmail</b>
-            <span>${gStatus.email ? esc(gStatus.email) : 'Importe do seu e-mail do Gmail'}</span>
-          </span>
-          ${statusBadgeG}
-        </button>
-        <button type="button" data-a="origem" data-k="outlook">
-          <span class="ico outlook">${ICO.mail}</span>
-          <span>
-            <b>Outlook</b>
-            <span>${mStatus.email ? esc(mStatus.email) : 'Importe do seu e-mail do Outlook'}</span>
-          </span>
-          ${statusBadgeM}
-        </button>
-        <button type="button" data-a="origem" data-k="arquivo">
-          <span class="ico file">${ICO.file}</span>
-          <span>
-            <b>Arquivo PDF ou HTML</b>
-            <span>Selecione um arquivo do seu iPhone</span>
-          </span>
-        </button>
-        <button type="button" data-a="origem" data-k="texto">
-          <span class="ico clip">${ICO.clip}</span>
-          <span>
-            <b>Texto copiado</b>
-            <span>Cole o texto da fatura aqui</span>
-          </span>
-        </button>
-      </div>
-      <p class="footnote summary-description">O processamento é local neste aparelho. Nenhuma informação é enviada para servidores externos.</p>`;
-  }
-
-  // Origem Texto copiado
-  if (imp.origin === 'texto' && imp.step === 1) {
-    return head + steps(1) + `
-      <p class="footnote">Cole o texto ou o código HTML da fatura.</p>
-      <div class="search-textarea-wrap">
-        <textarea id="tx" class="field form-area" placeholder="Cole o conteúdo aqui..."></textarea>
-      </div>
-      <div class="actions">
-        <button type="button" class="btn primary" data-a="parse">Analisar texto</button>
-      </div>`;
-  }
-
-  // Origem Gmail ou Outlook
-  if ((imp.origin === 'gmail' || imp.origin === 'outlook') && imp.step === 1) {
-    const provider = imp.origin === 'gmail' ? 'google' : 'microsoft';
-    const status = oauthService.getStatus(provider);
-    const nome = imp.origin === 'gmail' ? 'Gmail' : 'Outlook';
-    const isConnected = status.status === 'conectado' || status.status === 'expirado';
-    if (!isConnected) {
-      const configured = imp.origin === 'gmail' ? oauthService.isGoogleConfigured() : oauthService.isMicrosoftConfigured();
-      if (!configured) {
-        return head + steps(1) + `
-          <div class="empty">
-            <div class="ico">${ICO.mail}</div>
-            <h2>Indisponível no momento</h2>
-            <p>${esc(ADMIN_NOT_CONFIGURED_MSG)}</p>
-          </div>`;
-      }
-      return head + steps(1) + `
-        <div class="empty">
-          <div class="ico">${ICO.mail}</div>
-          <h2>Conectar ${nome}</h2>
-          <p>${!navigator.onLine ? 'Esta origem requer conexão com a internet.' : 'Toque em Conectar para autorizar a leitura segura das suas mensagens.'}</p>
-          <div class="actions recovery-actions">
-            <button type="button" class="btn primary" data-a="${imp.origin === 'gmail' ? 'gauth' : 'mauth'}">Conectar ${nome}</button>
-          </div>
-        </div>`;
-    }
-    const q = imp.q || 'fatura';
-    return head + steps(1) + `
-      ${accountBanner(provider, status)}
-      <p class="section-label space-before-section">Buscar faturas no ${nome}</p>
-      ${searchChips(q)}
-      <div class="group">
-        <div class="cell">
-          <input id="gq" class="field" value="${esc(q)}" placeholder="Termo de busca (ex: fatura)">
-        </div>
-      </div>
-      <div class="actions">
-        <button type="button" class="btn primary" data-a="${imp.origin === 'gmail' ? 'gbusca' : 'mbusca'}">Buscar mensagens</button>
-      </div>
-      <div id="gl" class="group">${gl() || ''}</div>
-      ${imp.nextPage ? `<div class="actions"><button type="button" class="btn secondary" data-a="loadmore">Carregar mais</button></div>` : ''}
-      <div id="ga"></div>`;
-  }
-
-  // Etapa 2: Processamento com Indicador Circular & Checklist (Screen 4 Mockup)
-  if (imp.step === 2) {
-    return head + steps(2) + `
-      <div class="proc">
-        <h2 class="large-title item-heading">Processando...</h2>
-        <p class="mut sm">Lendo sua fatura. Isso pode levar alguns segundos.</p>
-        
-        <div class="proc-ring-container">
-          <svg class="proc-ring" viewBox="0 0 96 96">
-            <circle class="ring-bg" cx="48" cy="48" r="40" />
-            <circle class="ring-val" cx="48" cy="48" r="40" />
-          </svg>
-          <div class="proc-ring-pct">68%</div>
-        </div>
-
-        <div class="proc-steps">
-          <div class="proc-step-item done">
-            <div class="proc-step-icon">${ICO.check}</div>
-            <span>Identificando o banco</span>
-          </div>
-          <div class="proc-step-item done">
-            <div class="proc-step-icon">${ICO.check}</div>
-            <span>Extraindo dados</span>
-          </div>
-          <div class="proc-step-item active">
-            <div class="proc-step-icon proc-step-active-mark">●</div>
-            <span>Lendo lançamentos</span>
-          </div>
-          <div class="proc-step-item pending">
-            <div class="proc-step-icon"></div>
-            <span>Conferindo valores</span>
-          </div>
-        </div>
-
-        <div class="actions actions-top-lg">
-          <button type="button" class="btn secondary" data-a="impcancel">Cancelar</button>
-        </div>
-      </div>`;
-  }
-
   if (imp.step >= 3 && imp.p) return preview(imp);
 
-  return head + empty('Importação', 'Escolha uma origem para continuar.', '');
+  if (imp.step === 1 || !imp.origin) {
+    const gStatus = oauthService.getStatus('google');
+    const mStatus = oauthService.getStatus('microsoft');
+    const statusText = status => status.status === 'conectado' ? 'Conectado' : status.status === 'expirado' ? 'Sessão expirada' : 'Não conectado';
+    const statusClass = status => status.status === 'conectado' ? 'ok' : status.status === 'expirado' ? 'warn' : 'mut';
+    const sourceRow = (key, title, detail, icon, status, action) => `
+      <button type="button" class="origin-row" data-a="origem" data-k="${key}">
+        <span class="ico ${icon}">${icon === 'gmail' || icon === 'outlook' ? ICO.mail : icon === 'file' ? ICO.file : ICO.clip}</span>
+        <span class="origin-copy"><b>${title}</b><span>${detail}</span>${status ? `<small class="origin-status ${statusClass(status)}">${statusText(status)}</small>` : ''}</span>
+        <span class="origin-action">${action}${ICO.chev}</span>
+      </button>`;
+    return head + importSteps(1) + `
+      <section class="import-intro"><h1>Escolha a origem da fatura</h1><p>Selecione de onde deseja importar.</p></section>
+      <div class="origin origin-list" role="group" aria-label="Origens disponíveis">
+        ${sourceRow('gmail', 'Gmail', gStatus.email ? esc(gStatus.email) : 'Acesse suas mensagens com autorização', 'gmail', gStatus, gStatus.status === 'conectado' ? 'Selecionar' : gStatus.status === 'expirado' ? 'Reconectar' : 'Conectar')}
+        ${sourceRow('outlook', 'Outlook', mStatus.email ? esc(mStatus.email) : 'Acesse suas mensagens com autorização', 'outlook', mStatus, mStatus.status === 'conectado' ? 'Selecionar' : mStatus.status === 'expirado' ? 'Reconectar' : 'Conectar')}
+        ${sourceRow('arquivo', 'Arquivo', 'PDF, HTML ou TXT · até 15 MB', 'file', null, 'Selecionar arquivo')}
+        ${sourceRow('texto', 'Texto copiado', 'Cole o conteúdo da fatura', 'clip', null, 'Colar texto')}
+      </div>
+      <section class="privacy-note"><span class="privacy-icon">${ICO.check}</span><div><strong>Processamento local</strong><p>Arquivos e textos são analisados neste aparelho. E-mails só são acessados após sua autorização.</p><small>Você revisará tudo antes de salvar.</small></div></section>
+      ${errorPanel(imp)}`;
+  }
+
+  const sourceName = { gmail: 'Gmail', outlook: 'Outlook', arquivo: 'Arquivo', texto: 'Texto copiado' }[imp.origin] || 'Origem selecionada';
+  const stage = importSteps(2);
+  if (imp.busy) return head + stage + sourceBanner(imp) + busyPanel(imp) + errorPanel(imp) + `<div class="actions"><button type="button" class="btn secondary" data-a="impcancel">Cancelar importação</button></div>`;
+
+  if (imp.origin === 'gmail' || imp.origin === 'outlook') {
+    const provider = imp.origin === 'gmail' ? 'google' : 'microsoft';
+    const status = oauthService.getStatus(provider);
+    const nome = sourceName;
+    const configured = imp.origin === 'gmail' ? oauthService.isGoogleConfigured() : oauthService.isMicrosoftConfigured();
+    if (!configured) return head + stage + sourceBanner(imp) + `<div class="import-unavailable"><span class="ico">${ICO.mail}</span><h2>Integração indisponível</h2><p>${esc(ADMIN_NOT_CONFIGURED_MSG)}</p><button type="button" class="btn secondary" data-a="impback">Escolher outra origem</button></div>`;
+    if (status.status !== 'conectado') return head + stage + sourceBanner(imp) + `<div class="import-connection"><h2>${status.status === 'expirado' ? `Reconectar ${nome}` : `Conectar ${nome}`}</h2><p>${!navigator.onLine ? 'Esta origem requer conexão com a internet.' : 'Autorize o acesso para buscar mensagens. O conteúdo da fatura será analisado localmente.'}</p>${status.status === 'expirado' ? accountBanner(provider, status) : ''}<button type="button" class="btn primary" data-a="${imp.origin === 'gmail' ? 'gauth' : 'mauth'}" ${!navigator.onLine ? 'disabled' : ''}>${status.status === 'expirado' ? 'Reconectar' : 'Conectar'} ${nome}</button></div>${errorPanel(imp)}`;
+    const term = imp.q || 'fatura';
+    return head + stage + sourceBanner(imp) + `${accountBanner(provider, status)}
+      <section class="import-search" ${imp.searching ? 'aria-busy="true"' : ''}><h2>Buscar mensagens</h2><p>Os resultados vêm da sua conta autorizada.</p>${searchChips(term)}<label class="import-field"><span>Termo de busca</span><input id="gq" class="field" value="${esc(term)}" placeholder="Ex.: fatura Nubank" aria-label="Termo de busca no ${nome}"></label>
+      <button type="button" class="btn primary" data-a="${imp.origin === 'gmail' ? 'gbusca' : 'mbusca'}" ${imp.searching ? 'disabled aria-busy="true"' : ''}>${imp.searching ? 'Buscando mensagens…' : 'Buscar mensagens'}</button></section>
+      ${errorPanel(imp)}<div id="gl" class="group import-message-list" aria-live="polite">${gl() || (imp.searched ? `<div class="import-empty">Nenhuma mensagem encontrada. Tente outro termo.</div>` : '')}</div>
+      ${imp.nextPage ? `<div class="actions"><button type="button" class="btn secondary" data-a="loadmore" ${imp.loadingMore ? 'disabled aria-busy="true"' : ''}>${imp.loadingMore ? 'Carregando…' : 'Carregar mais mensagens'}</button></div>` : ''}<div id="ga"></div>`;
+  }
+
+  if (imp.origin === 'texto') return head + stage + sourceBanner(imp) + `
+    <section class="import-entry"><h2>Cole o texto ou HTML da fatura</h2><p>PDF copiado como texto também pode ser analisado.</p>
+      <label class="import-field"><span>Conteúdo da fatura</span><textarea id="tx" class="field form-area" placeholder="Cole aqui o conteúdo da fatura" aria-describedby="import-local-hint">${esc(imp.sourceText || '')}</textarea></label>
+      ${errorPanel(imp)}<button type="button" class="btn primary" data-a="parse" ${imp.busy ? 'disabled aria-busy="true"' : ''}>${imp.busy ? esc(imp.status || 'Analisando…') : 'Analisar texto'}</button>
+      <p class="footnote" id="import-local-hint">O conteúdo permanece neste aparelho.</p></section>`;
+
+  if (imp.origin === 'arquivo') return head + stage + sourceBanner(imp) + `
+    <section class="import-entry"><h2>Selecione a fatura</h2><p>Formatos aceitos: PDF (inclusive protegido por senha), HTML e TXT. Tamanho máximo: 15 MB.</p>
+      ${errorPanel(imp)}<button type="button" class="btn primary" data-a="origem" data-k="arquivo" ${imp.busy ? 'disabled aria-busy="true"' : ''}>${imp.busy ? esc(imp.status || 'Lendo arquivo…') : 'Selecionar arquivo'}</button>
+      <p class="footnote">A leitura e a validação acontecem neste aparelho.</p></section>`;
+
+  return head + importSteps(1) + empty('Escolha uma origem', 'Selecione Gmail, Outlook, um arquivo PDF, HTML ou TXT, ou cole o texto da fatura.', '');
 }
 
-// Etapas 3, 4 e 5: Conferência, Lançamentos e Confirmação
+// Etapas 3 e 4: revisão completa e confirmação
 function preview(imp) {
   const p = imp.p, step = imp.step;
   const head = top('Importar fatura', backBtn('impback', 'Voltar'));
-  const ok = !diverge(p.soma, p.total) && p.itens.length;
+  const ok = !diverge(p.soma, p.total) && p.itens.length > 0;
   const bm = bancoMeta(p.banco);
+  const duplicate = imp.duplicate || p.duplicate;
+  const duplicateStillMatches = !!duplicate
+    && (!duplicate.banco || duplicate.banco === p.banco)
+    && (!duplicate.mes_referencia || duplicate.mes_referencia === p.mes);
+  const blockedDuplicate = duplicateStillMatches && !imp.allowDuplicate;
+  const totalValid = Number.isFinite(+p.total) && +p.total >= 0;
+  const fieldsValid = !!p.banco?.trim() && /^\d{4}-\d{2}$/.test(p.mes || '') && totalValid && p.itens.length > 0;
+  const difference = Math.abs((+p.total || 0) - (+p.soma || 0));
 
-  // Etapa 3 — Conferência dos dados (Screen 5 Mockup)
   if (step === 3) {
-    const diff = Math.abs(+p.total - +p.soma);
-    return head + steps(3) + `
-      <!-- Card do Banco Identificado -->
-      <div class="conf-summary-card">
-        <div class="conf-bank-header">
-          <div class="banco-badge ${bm.cls}">${bm.sigla}</div>
-          <div>
-            <div class="bold summary-name-lg">${esc(p.banco || 'Banco')}</div>
-            <div class="mut sm">${esc(mesLabel(p.mes))}</div>
-          </div>
-        </div>
-        <div class="conf-grid">
-          <div class="metric">
-            <span class="metric-label">Total da fatura</span>
-            <span class="metric-value">${R(p.total)}</span>
-          </div>
-          <div class="metric">
-            <span class="metric-label">Vencimento</span>
-            <span class="metric-value">${esc(dataCurta(p.venc) || '—')}</span>
-          </div>
-          <div class="metric">
-            <span class="metric-label">Lançamentos</span>
-            <span class="metric-value">${p.itens.length}</span>
-          </div>
-          <div class="metric">
-            <span class="metric-label">Soma dos lançamentos</span>
-            <span class="metric-value">${R(p.soma)}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Card de Status da Conferência -->
-      <div class="conf-status-card ${ok ? 'ok' : 'warn'}">
-        <div class="status-ico">${ok ? ICO.check : ICO.warn}</div>
-        <div>
-          <div class="status-title">${ok ? 'Valores conferem' : 'Divergência nos valores'}</div>
-          <div class="status-sub">Diferença: ${R(diff)}</div>
-        </div>
-      </div>
-
-      <!-- Ajustes Rápidos nos Metadados -->
-      <p class="section-label">Ajustar informações</p>
-      <div class="group">
-        <label class="cell">
-          <span class="field-label field-label-wide">Banco</span>
-          <input id="bn" class="field bold" list="bl" value="${esc(p.banco)}" placeholder="Nome do banco">
-        </label>
-        <label class="cell">
-          <span class="field-label field-label-wide">Total</span>
-          <input id="pt" class="field money bold" inputmode="decimal" value="${esc(p.total)}">
-        </label>
-        <label class="cell">
-          <span class="field-label field-label-wide">Vencimento</span>
-          <input id="pd" class="field" type="date" value="${esc(p.venc)}">
-        </label>
-        <label class="cell">
-          <span class="field-label field-label-wide">Mês</span>
-          <input id="pm" class="field" type="month" value="${esc(p.mes)}">
-        </label>
-      </div>
-      <datalist id="bl">
-        ${(p.bancos || []).map(b => `<option value="${esc(b.nome)}">`).join('')}
-      </datalist>
-
-      ${p.recorrentesSugeridos && p.recorrentesSugeridos.length > 0 ? `
-        <!-- Recorrentes do mês anterior não encontrados na importação -->
-        <p class="section-label space-before-section">Assinaturas do mês anterior não importadas</p>
-        <div class="group">
-          ${p.recorrentesSugeridos.map((r, idx) => `
-            <div class="cell">
-              <div class="grow">
-                <div class="item-main">
-                  <span class="desc">${esc(r.descricao)}</span>
-                  <span class="money">${R(r.valor)}</span>
-                </div>
-                <div class="item-meta sm mut">
-                  <span class="pill accent">${ICO.star} Recorrente do mês anterior</span>
-                </div>
-              </div>
-              <button type="button" class="btn secondary sm list-action" data-a="addrec" data-idx="${idx}">
-                ${ICO.plus} Adicionar
-              </button>
-            </div>
-          `).join('')}
-        </div>
-        <p class="footnote hint-note">Toque em "Adicionar" para incluir o lançamento com o mesmo rateio do mês anterior.</p>
-      ` : ''}
-
-      <div class="actions">
-        <button type="button" class="btn primary" data-a="impstep" data-n="4">Continuar</button>
-      </div>`;
+    const content = `
+      ${head}${importSteps(3)}${sourceBanner(imp)}
+      ${errorPanel(imp)}
+      <section class="import-preview-summary">
+        <div class="import-preview-heading"><span class="banco-badge ${bm.cls}">${esc(bm.sigla)}</span><div><h1>${esc(p.banco || 'Banco não identificado')}</h1><p>${esc(mesLabel(p.mes))}</p></div><strong class="import-preview-total">${R(p.total)}</strong></div>
+        <div class="import-preview-meta"><span>${p.itens.length} lançamentos</span><span>Vencimento ${esc(dataCurta(p.venc) || 'não informado')}</span><span>Soma ${R(p.soma)}</span></div>
+      </section>
+      <section class="import-check ${ok ? 'ok' : 'warn'}" role="status"><span>${ok ? ICO.check : ICO.warn}</span><div><strong>${ok ? 'Valores conferem' : 'Revise os valores'}</strong><small>${ok ? 'Total e lançamentos têm o mesmo valor.' : `Diferença entre total e lançamentos: ${R(difference)}.`}</small></div></section>
+      ${duplicate ? `<section class="import-duplicate" role="alert"><span>${ICO.warn}</span><div><strong>Possível fatura duplicada</strong><p>Já existe uma fatura ${esc(duplicate.banco || p.banco)} para ${esc(mesLabel(p.mes))}${duplicate.valor_total != null ? ` no valor de ${R(duplicate.valor_total)}` : ''}. Confira antes de continuar.</p>${imp.allowDuplicate ? '<small>Duplicidade reconhecida. Você poderá confirmar a importação.</small>' : '<button type="button" data-a="allowduplicate">Importar mesmo assim</button>'}</div></section>` : `<p class="import-no-duplicate"><span>${ICO.check}</span>Nenhuma fatura duplicada encontrada nesta competência.</p>`}
+      <section class="import-review-fields"><h2>Informações reconhecidas</h2>
+        <label><span>Banco</span><input id="bn" class="field" list="bl" value="${esc(p.banco)}" placeholder="Nome do banco" autocomplete="organization"></label>
+        <label><span>Competência</span><input id="pm" class="field" type="month" value="${esc(p.mes)}"></label>
+        <label><span>Vencimento</span><input id="pd" class="field" type="date" value="${esc(p.venc)}"></label>
+        <label><span>Total da fatura</span><input id="pt" class="field money" inputmode="decimal" value="${esc(p.total)}" aria-describedby="invoice-total-hint"><small id="invoice-total-hint">Valor reconhecido no documento</small></label>
+        <datalist id="bl">${(p.bancos || []).map(b => `<option value="${esc(b.nome)}">`).join('')}</datalist>
+      </section>
+      ${p.recorrentesSugeridos?.length ? `<section class="import-recurrents"><h2>Despesas recorrentes sugeridas</h2><p>Confira e adicione apenas as que não apareceram na fatura.</p><div class="group">${p.recorrentesSugeridos.map((r, idx) => `<div class="cell"><div class="grow"><div class="item-main"><span class="desc">${esc(r.descricao)}</span><span class="money">${R(r.valor)}</span></div><span class="sm mut">Mês anterior</span></div><button type="button" class="btn secondary sm" data-a="addrec" data-idx="${idx}">${ICO.plus} Adicionar</button></div>`).join('')}</div></section>` : ''}
+      <section class="import-items"><div class="import-items-heading"><div><h2>Lançamentos</h2><p>${p.itens.length} itens · toque para corrigir</p></div><strong>${R(p.soma)}</strong></div><div class="group">${p.itens.map((i, k) => { const parc = parcInfo(i.s); const m = p.m && p.m[k]; return `<button type="button" class="cell pressable import-item" data-a="edititem" data-k="${k}"><span class="grow"><span class="item-main"><span class="desc">${esc(i.s || 'Descrição pendente')}</span><span class="money">${R(i.v)}</span></span><span class="item-meta sm mut">${i.d ? esc(dataCurta(i.d)) : 'Data não informada'}${parc ? ` · parcela ${esc(parc)}` : ''}${m ? ` · rateio reutilizado: ${esc(m.info)}` : ''}</span></span><span class="chev">${ICO.chev}</span></button>`; }).join('') || '<div class="cell mut">Nenhum lançamento encontrado.</div>'}</div></section>
+      <p class="import-privacy-inline">${ICO.check} Seus dados permanecem neste aparelho.</p>
+      <div class="actions import-primary-action"><button type="button" class="btn primary" data-a="impstep" data-n="4" ${(!fieldsValid || blockedDuplicate || imp.busy) ? 'disabled' : ''}>Continuar para confirmar</button></div>`;
+    return content;
   }
 
-  // Etapa 4 — Revisão dos lançamentos (Screen 6 Mockup)
-  if (step === 4) {
-    return head + steps(4) + `
-      <div class="content-heading">
-        <h2 class="large-title compact-title">Lançamentos da fatura</h2>
-        <p class="mut sm">${p.itens.length} lançamentos · ${R(p.total)}</p>
-      </div>
-      <div class="group">
-        ${p.itens.map((i, k) => {
-          const parc = parcInfo(i.s);
-          const m = p.m && p.m[k];
-          return `
-            <div class="cell pressable" data-a="edititem" data-k="${k}" role="button" tabindex="0">
-              <span class="state-icon ok">${ICO.check}</span>
-              <div class="grow">
-                <div class="item-main">
-                  <span class="desc">${esc(i.s)}</span>
-                  <span class="money">${R(i.v)}</span>
-                </div>
-                <div class="item-meta sm mut">
-                  ${i.d ? esc(dataCurta(i.d)) : ''}
-                  ${parc ? ` · parcela ${esc(parc)}` : ''}
-                </div>
-                ${m ? `<div class="item-meta"><span class="pill accent">Rateio reutilizado · ${esc(m.info)}</span></div>` : ''}
-              </div>
-              <span class="chev">${ICO.chev}</span>
-            </div>`;
-        }).join('')}
-      </div>
-      <div class="actions">
-        <button type="button" class="btn primary" data-a="impstep" data-n="5">Continuar</button>
-      </div>`;
-  }
-
-  // Etapa 5 — Confirmação Final
-  return head + steps(5) + `
-    <div class="hero">
-      <div class="banco-badge ${bm.cls} summary-badge">${bm.sigla}</div>
-      <div class="bold summary-name">${esc(p.banco || 'Banco')}</div>
-      <div class="mut sm summary-subtitle">${esc(mesLabel(p.mes))}</div>
-      <div class="money-xl">${R(p.total)}</div>
-      <p class="sm mut parcel-bank">${p.itens.length} lançamentos · venc. ${esc(dataCurta(p.venc) || '—')}</p>
-      <div class="item-meta centered-meta">
-        <span class="pill ${ok ? 'ok' : 'warn'}"><i class="dot"></i>${ok ? 'Valores conferidos' : 'Divergência detectada'}</span>
-      </div>
-    </div>
-
-    <div class="group">
-      <label class="cell">
-        <input type="checkbox" id="auto" ${p.auto === false ? '' : 'checked'} class="item-check">
-        <span class="grow">
-          <span class="bold">Aplicar rateios automáticos</span><br>
-          <span class="sm mut">Reaproveita divisões de parcelas e despesas recorrentes do mês anterior</span>
-        </span>
-      </label>
-    </div>
-
-    <div class="actions">
-      <button type="button" class="btn primary" data-a="savefat">Salvar fatura</button>
-    </div>
-    <input id="bn" type="hidden" value="${esc(p.banco)}">
-    <input id="pt" type="hidden" value="${esc(p.total)}">
-    <input id="pd" type="hidden" value="${esc(p.venc)}">
-    <input id="pm" type="hidden" value="${esc(p.mes)}">
-    <div id="pv" hidden>${p.itens.map(i => `<div class="it"><input type="date" value="${esc(i.d || '')}"><input value="${esc(i.s)}"><input value="${esc(i.v)}"></div>`).join('')}</div>`;
+  return `${head}${importSteps(4)}${sourceBanner(imp)}${errorPanel(imp)}
+    <section class="import-confirm-summary"><span class="banco-badge ${bm.cls}">${esc(bm.sigla)}</span><div><h1>${esc(p.banco || 'Banco')}</h1><p>${esc(mesLabel(p.mes))} · vencimento ${esc(dataCurta(p.venc) || '—')}</p></div><strong>${R(p.total)}</strong></section>
+    <section class="import-confirm-details"><h2>Confira antes de salvar</h2><div><span>Lançamentos</span><strong>${p.itens.length}</strong></div><div><span>Soma dos lançamentos</span><strong>${R(p.soma)}</strong></div><div><span>Conferência</span><strong class="${ok ? 'ok' : 'warn'}">${ok ? 'Valores conferem' : `Diferença de ${R(difference)}`}</strong></div>${duplicate ? `<div><span>Duplicidade</span><strong class="warn">Importação autorizada</strong></div>` : ''}</section>
+    <div class="group"><label class="cell"><input type="checkbox" id="auto" ${p.auto === false ? '' : 'checked'} class="item-check"><span class="grow"><span class="bold">Aplicar rateios automáticos</span><br><span class="sm mut">Reaproveita divisões de parcelas e despesas recorrentes já cadastradas.</span></span></label></div>
+    <p class="import-privacy-inline">${ICO.check} Salvamento local neste aparelho.</p>
+    <div class="actions import-primary-action"><button type="button" class="btn primary" data-a="savefat" ${imp.saving || imp.busy ? 'disabled aria-busy="true"' : ''}>${imp.saving ? 'Salvando fatura…' : 'Salvar fatura'}</button></div>`;
 }
 
 async function show(t) {
