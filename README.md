@@ -86,6 +86,11 @@ O projeto contempla o tratamento de compras parceladas, permitindo distinguir:
 - parcelas já importadas;
 - responsabilidade financeira da compra.
 
+Na aba **Parcelas**, o cronograma usa o número da parcela e a competência da
+fatura. Os meses futuros sem fatura importada exibem uma estimativa pelo valor
+da parcela de referência. Lançamentos antigos com o número da parcela na
+descrição também aparecem na projeção.
+
 #### Despesas recorrentes
 
 Regras de rateio podem ser reaproveitadas em meses seguintes para simplificar o acompanhamento de assinaturas e contas rotineiras.

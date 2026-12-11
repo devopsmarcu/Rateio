@@ -31,6 +31,9 @@ jobs:
       - name: Testar service worker
         run: node --test test_sw.mjs
 
+      - name: Testar projeção de parcelas
+        run: node --test test_parcelas.mjs
+
   build:
     needs: test
     runs-on: ubuntu-latest
@@ -52,6 +55,7 @@ jobs:
             --exclude='dist' \
             --exclude='test_oauth.mjs' \
             --exclude='test_sw.mjs' \
+            --exclude='test_parcelas.mjs' \
             --exclude='*.md' \
             . dist/
 

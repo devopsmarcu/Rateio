@@ -10,11 +10,11 @@ import { initTheme, applyTheme } from './core/theme.js';
 import { initDb, call, q, tx, importInvoice } from './core/db.js';
 import { inicio } from './features/inicio.js';
 import { faturas } from './features/faturas.js';
-import { parcelas, verGrupo } from './features/parcelas.js';
+import { parcelas, verGrupo, marcarGrupoRecorrente } from './features/parcelas.js';
 import { pessoas, modalCobranca } from './features/pessoas.js';
 import { cobrancas } from './features/cobrancas.js';
 import { ajustes } from './features/ajustes.js';
-import { norm, casar, cents, rateioRest, renderRateio, modalReaproveitamento } from './features/rateio.js';
+import { casar, cents, rateioRest, renderRateio, modalReaproveitamento } from './features/rateio.js';
 import { gl, importarView, show, syncPreviewFields } from './features/importacao/view.js';
 import { pdfText, utf } from './features/importacao/parse.js';
 import { oauthService } from './integrations/oauth/service.js';
@@ -1195,8 +1195,7 @@ const A = {
     S._groupLoading = true;
     openSheet('<h2>Carregando parcelas…</h2><p class="footnote">Buscando os detalhes do grupo.</p>');
     try {
-      const grupo = JSON.parse(d.grupo);
-      const result = await verGrupo(grupo);
+      const result = await verGrupo(d.grupo);
       openSheet(result);
     } catch (error) {
       openSheet(`<h2>Não foi possível abrir o grupo</h2><p class="footnote">${esc(emsg(error))}</p><button type="button" class="btn" data-a="closesheet">Fechar</button>`);
@@ -1226,27 +1225,7 @@ const A = {
     go();
   },
   togglerec: async d => {
-    const grupo = JSON.parse(d.grupo);
-    const { grupo_parcela_id, banco, descricao_base } = grupo;
-    // Atualiza todos os lançamentos do grupo para recorrente=1
-    if (grupo_parcela_id) {
-      await q('UPDATE lancamentos SET recorrente = 1 WHERE grupo_parcela_id = ?', [grupo_parcela_id]);
-    } else {
-      // Para recorrentes identificados por descrição normalizada + banco
-      // Busca os IDs em JS e atualiza
-      const rows = (await q(`
-        SELECT l.id
-        FROM lancamentos l
-        JOIN faturas f ON f.id = l.fatura_id
-        JOIN bancos b ON b.id = f.banco_id
-        WHERE b.nome = ? AND l.recorrente = 0
-      `, [banco])).rows;
-      const targetNorm = norm(descricao_base);
-      const ids = rows.filter(r => norm(r.descricao) === targetNorm).map(r => r.id);
-      if (ids.length) {
-        await q(`UPDATE lancamentos SET recorrente = 1 WHERE id IN (${ids.map(() => '?').join(',')})`, ids);
-      }
-    }
+    await marcarGrupoRecorrente(d.grupo);
     closeSheet();
     toast('Marcado como assinatura mensal');
     go();
